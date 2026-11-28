@@ -71,4 +71,113 @@ describe('loaded on the truck charges the held card', () => {
     expect(db.captures()[0].status).toBe('dry_run');
     expect(db.orders()[0].payment_status).toBe('unpaid');
   });
+
+  it('with no Shopify token set, still logs a dry run and makes no Shopify calls at all', async () => {
+    const { db, shopify, orderId } = await loadOrder();
+
+    const { body } = await run(orderId);
+
+    expect(body.status).toBe('dry_run');
+    expect(shopify.calls()).toEqual([]);
+    expect(db.captures()[0].status).toBe('dry_run');
+  });
+
+  it('a full load charges the hold once, tax included, and marks the Shopify order fulfilled', async () => {
+    const { db, shopify, orderId } = await loadOrder({ taxRate: 0.065 });
+    setEnv(LIVE);
+
+    const { body } = await run(orderId);
+
+    expect(body.status).toBe('captured');
+    expect(body.captured_amount).toBe(159.75);
+    expect(shopify.order(SHOPIFY_ORDER).captured).toBe(159.75);
+    expect(shopify.order(SHOPIFY_ORDER).fulfilled).toBe(true);
+    expect(shopify.writes().map((w) => w.name)).toEqual(['Capture', 'Fulfill']);
+    expect(db.orders()[0].payment_status).toBe('paid');
+    expect(db.orders()[0].shopify_order_name).toBe('#1003');
+    expect(db.captures()[0]).toMatchObject({ status: 'captured', captured_amount: 159.75, authorized_amount: 159.75 });
+  });
+
+  it('a short pick charges only what was loaded and puts the rest back in Shopify stock', async () => {
+    const { db, shopify, orderId } = await loadOrder({ loaded: { p_pellet: 2, p_hay: 7 } });
+    setEnv(LIVE);
+
+    const { body } = await run(orderId);
+
+    expect(body.status).toBe('captured');
+    expect(body.captured_amount).toBe(120);
+    expect(shopify.restocked()).toEqual([{ variant: '222', quantity: 3 }]);
+    expect(shopify.order(SHOPIFY_ORDER).captured).toBe(120);
+    expect(db.captures()[0].lines.find((l) => l.variant === '222')).toMatchObject({ ordered: 10, loaded: 7 });
+  });
+
+  it('never charges the same order twice', async () => {
+    const { db, shopify, orderId } = await loadOrder();
+    setEnv(LIVE);
+
+    await run(orderId);
+    const { body } = await run(orderId);
+
+    expect(body.status).toBe('already_captured');
+    expect(shopify.writes().filter((w) => w.name === 'Capture')).toHaveLength(1);
+    expect(db.captures()).toHaveLength(1);
+  });
+
+  it('a refused charge is logged and emailed to admins, and is not retried on its own', async () => {
+    const { db, orderId } = await loadOrder();
+    const shopify = useFakeShopify({ failCapture: 'Card declined', orders: [{
+      id: SHOPIFY_ORDER, name: '#1003', authorized: 150,
+      attributes: [{ key: 'SCR order', value: db.orders()[0].order_number }],
+      lines: [{ variant: '111', price: 25, qty: 2 }, { variant: '222', price: 10, qty: 10 }],
+    }] });
+    setEnv(LIVE);
+
+    const first = await run(orderId);
+    const again = await run(orderId);
+
+    expect(first.body).toMatchObject({ status: 'failed', step: 'capture', error: 'Card declined' });
+    expect(again.body.status).toBe('failed');
+    expect(shopify.writes().filter((w) => w.name === 'Capture')).toHaveLength(1);
+    expect(db.captures()[0]).toMatchObject({ status: 'failed', step: 'capture' });
+    expect(db.orders()[0].payment_status).toBe('unpaid');
+    expect(db.emails()).toHaveLength(1);
+    expect(db.emails()[0].to).toBe('owner@scr.test');
+    expect(db.emails()[0].subject).toMatch(/NOT charged/);
+  });
+
+  it('does nothing until every Pick Ticket on the order is loaded', async () => {
+    const db = useFakeBase44({ products: [pellet], users: [admin] });
+    const placed = await (await checkout(jsonRequest({ items: [{ product_id: 'p_pellet', quantity: 1 }] }))).json();
+    const shopify = useFakeShopify();
+    db.signIn(admin);
+    setEnv(LIVE);
+
+    const { body } = await run(placed.order_id);
+
+    expect(body.status).toBe('skipped');
+    expect(shopify.calls()).toEqual([]);
+    expect(db.captures()).toEqual([]);
+  });
+
+  it('a loaded order with no matching Shopify hold is flagged, not charged', async () => {
+    const { db, orderId } = await loadOrder();
+    useFakeShopify({ orders: [] });
+    setEnv(LIVE);
+
+    const { body } = await run(orderId);
+
+    expect(body).toMatchObject({ status: 'failed', step: 'find_order' });
+    expect(db.emails()).toHaveLength(1);
+  });
+
+  it('only staff can trigger a charge', async () => {
+    const { db, shopify, orderId } = await loadOrder();
+    db.signIn({ id: 'u_cust', role: 'customer' });
+    setEnv(LIVE);
+
+    const { status } = await run(orderId);
+
+    expect(status).toBe(403);
+    expect(shopify.calls()).toEqual([]);
+  });
 });
