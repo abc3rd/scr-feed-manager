@@ -10,9 +10,10 @@ export default function OmegaUiCard({ compact = false }) {
   const subject = encodeURIComponent('Business owner: inventory and e-commerce help');
   return (
     <div className="rounded-lg border p-3 text-sm space-y-1 break-inside-avoid" style={{ borderColor: '#ea00ea55' }}>
-      <p className="font-semibold">
-        Powered by <a href={OMEGA_SITE} className="hover:underline" style={{ color: '#ea00ea' }}>OMEGA UI</a>
-      </p>
+      <a href={OMEGA_SITE} className="flex items-center gap-2 font-semibold hover:underline">
+        <img src="/oui-logo.png" alt="OUI, Omega UI logo" width={32} height={32} className="rounded" />
+        <span>Powered by <span style={{ color: '#ea00ea' }}>OMEGA UI</span></span>
+      </a>
       {!compact && (
         <p className="text-muted-foreground">
           Own a business? If your online store and your shop shelves don't match, or you just need to track
