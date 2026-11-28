@@ -35,10 +35,11 @@ class ShopifyError extends Error {
 export const hasShopifyAccess = () =>
   !!env('SHOPIFY_ADMIN_TOKEN') || (!!env('SHOPIFY_CLIENT_ID') && !!env('SHOPIFY_CLIENT_SECRET'));
 
-let minted: { token: string; expiresAt: number } | null = null;
+let minted: { token: string; expiresAt: number; key: string } | null = null;
 async function accessToken() {
   if (env('SHOPIFY_ADMIN_TOKEN')) return env('SHOPIFY_ADMIN_TOKEN');
-  if (minted && minted.expiresAt > Date.now() + 60000) return minted.token;
+  const key = `${shopDomain()}|${env('SHOPIFY_CLIENT_ID')}|${env('SHOPIFY_CLIENT_SECRET')}`;
+  if (minted && minted.key === key && minted.expiresAt > Date.now() + 60000) return minted.token;
   const res = await fetch(`https://${shopDomain()}/admin/oauth/access_token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -46,7 +47,7 @@ async function accessToken() {
   });
   const json: any = await res.json().catch(() => ({}));
   if (!res.ok || !json.access_token) throw new ShopifyError('shopify_sign_in', `Shopify refused the app key (HTTP ${res.status})`);
-  minted = { token: json.access_token, expiresAt: Date.now() + Number(json.expires_in || 3600) * 1000 };
+  minted = { token: json.access_token, expiresAt: Date.now() + Number(json.expires_in || 3600) * 1000, key };
   return minted.token;
 }
 
