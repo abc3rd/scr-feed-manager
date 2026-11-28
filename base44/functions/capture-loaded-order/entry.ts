@@ -151,16 +151,13 @@ export default async function (req: Request) {
       lines: lines.map((l) => ({ variant: l.variant, name: l.name, ordered: l.ordered, loaded: l.loaded, unit_price: l.unit_price })),
       attempts: Number(prior?.attempts || 0) + 1,
     };
-    const save = async (patch: Record<string, unknown>) => {
-      const record = { ...base, ...patch, updated_at: new Date().toISOString() };
-      if (prior) return db.PaymentCapture.update(prior.id, record);
-      return db.PaymentCapture.create(record);
-    };
-    let record: any = null;
+    let recordId: string | null = prior?.id || null;
     const log = async (patch: Record<string, unknown>) => {
       const full = { ...base, ...patch, updated_at: new Date().toISOString() };
-      record = record ? await db.PaymentCapture.update(record.id, full) : await save(patch);
-      return record;
+      if (recordId) return db.PaymentCapture.update(recordId, full);
+      const created = await db.PaymentCapture.create(full);
+      recordId = created.id;
+      return created;
     };
 
     const alert = async (step: string, message: string) => {
