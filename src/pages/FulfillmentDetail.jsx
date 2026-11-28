@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, ArrowLeft, Truck } from 'lucide-react';
+import { orderDate, money } from '@/components/ConfirmAction';
 
 export default function FulfillmentDetail() {
   const { ticketId } = useParams();
@@ -21,6 +22,13 @@ export default function FulfillmentDetail() {
     enabled: !!ticketId,
   });
   const ticket = ticketQuery.data;
+
+  const orderQuery = useQuery({
+    queryKey: ['order', ticket?.order_id],
+    queryFn: () => base44.entities.Order.get(ticket.order_id),
+    enabled: !!ticket?.order_id,
+  });
+  const order = orderQuery.data;
 
   // Optimistic completion: update the open-ticket list and this ticket's
   // cached status immediately, roll back on error, and keep the existing
@@ -53,16 +61,29 @@ export default function FulfillmentDetail() {
       });
     },
     onSuccess: (data) => {
-      toast({
-        title: 'Handed over',
-        description:
-          data.order_status === 'completed'
-            ? 'Order picked up or loaded. The card is charged for what left the yard.'
+      const c = data.charge;
+      if (c && (c.status === 'captured' || c.status === 'already_captured')) {
+        toast({ title: 'Handed over and charged', description: `Card charged ${money(c.captured_amount)}.` });
+      } else if (c && c.status === 'dry_run') {
+        toast({ title: 'Handed over', description: 'Charging is switched off, so the card was not charged.' });
+      } else if (c) {
+        toast({
+          title: 'Handed over, card NOT charged',
+          description: c.error || c.reason || 'The charge did not go through. It is listed at the top of the Pick screen.',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Handed over',
+          description: data.order_status === 'completed'
+            ? 'Order picked up or loaded.'
             : `Order ${data.order_status}. ${data.open_tickets_remaining} ticket(s) remaining.`,
-      });
+        });
+      }
       navigate('/fulfillment');
     },
     onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['pick-tickets'] });
     },
   });
@@ -109,6 +130,12 @@ export default function FulfillmentDetail() {
 
       <div>
         <h1 className="font-heading font-bold text-xl">{ticket.ticket_number}</h1>
+        {order && (
+          <p className="text-sm">
+            {order.customer_name || 'No name on order'} · Ordered {orderDate(order)}
+            {order.shopify_order_name ? ` · ${order.shopify_order_name}` : ''} · {money(order.total)}
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">
           Enter what the customer picks up or what goes on the truck. Their card is charged only for what leaves the yard.
         </p>
