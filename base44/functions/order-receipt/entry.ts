@@ -50,7 +50,24 @@ async function line(db: any, item: any, orderNumber: string) {
   };
 }
 
-async function toReceipt(db: any, o: any) {
+// When it was ordered, picked up or loaded (last ticket verified), and charged.
+async function timeline(db: any, o: any, tickets: any[]) {
+  const steps = [];
+  const ordered = o.ordered_at || o.created_date;
+  if (ordered) steps.push({ step: 'ordered', at: ordered });
+  const done = tickets.filter((t) => t.status === 'done');
+  if (tickets.length && done.length === tickets.length) {
+    const at = done.map((t) => t.verified_at).filter(Boolean).sort().pop();
+    if (at) steps.push({ step: o.fulfillment_type === 'delivery' ? 'delivered' : 'picked_up', at });
+  }
+  const captures = await db.PaymentCapture.filter({ order_id: o.id }).catch(() => []);
+  const charged = captures.find((c: any) => c.status === 'captured' && c.captured_at);
+  if (charged) steps.push({ step: 'charged', at: charged.captured_at });
+  return steps;
+}
+
+async function toReceipt(db: any, o: any, viewer: any = null) {
+  const tickets = await db.PickTicket.filter({ order_id: o.id }).catch(() => []);
   const lines = [];
   for (const item of o.items || []) lines.push(await line(db, item, o.order_number));
   const variants = (o.items || []).map((i: any) => (i.shopify_variant_id ? `${i.shopify_variant_id}:${i.quantity}` : null));
@@ -69,6 +86,11 @@ async function toReceipt(db: any, o: any) {
     total: o.total,
     reorder_url: variants.length && variants.every(Boolean) ? `${STORE}/cart/${variants.join(',')}` : null,
     receipt_path: o.receipt_token ? `/r/${o.receipt_token}` : null,
+    timeline: await timeline(db, o, tickets),
+    // The printed copy the yard sends with a delivery: staff only.
+    ...(viewer && STAFF.includes(viewer.role)
+      ? { staff: { delivery_address: o.delivery_address || null, ticket_numbers: tickets.map((t: any) => t.ticket_number) } }
+      : {}),
   };
 }
 
@@ -83,7 +105,8 @@ export default async function (req: Request) {
       if (!/^[A-Z0-9]{20}$/.test(token)) return Response.json({ error: 'Receipt link is not valid' }, { status: 400 });
       const o = (await db.Order.filter({ receipt_token: token }, '-created_date', 1))[0];
       if (!o) return Response.json({ error: 'Receipt not found' }, { status: 404 });
-      return Response.json(await toReceipt(db, o));
+      const viewer = await base44.auth.me().catch(() => null);
+      return Response.json(await toReceipt(db, o, viewer));
     }
 
     if (!body.order_id) return Response.json({ error: 'token or order_id is required' }, { status: 400 });
@@ -93,7 +116,7 @@ export default async function (req: Request) {
     const allowed = o && (STAFF.includes(user.role) || (o.user_id && o.user_id === user.id));
     if (!allowed) return Response.json({ error: 'Receipt not found' }, { status: 404 });
     if (!o.receipt_token) o = await db.Order.update(o.id, { receipt_token: newReceiptToken() });
-    return Response.json(await toReceipt(db, o));
+    return Response.json(await toReceipt(db, o, user));
   } catch (error) {
     console.error('order-receipt error:', error);
     return Response.json({ error: (error as Error).message }, { status: 500 });
