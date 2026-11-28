@@ -1,7 +1,7 @@
 import {
   ShoppingBag, Package, Star, Newspaper, MessageCircle,
   ClipboardCheck, ScanLine, Bell, List as ListIcon,
-  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes, CalendarDays,
+  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes, CalendarDays, Radio,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -67,6 +67,7 @@ export const navForRole = (role) => {
     case ROLES.STAFF:
       return [
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
+        { to: '/live', label: 'Live', icon: Radio },
         { to: '/inventory', label: 'Stock', icon: Boxes },
         { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/count', label: 'Count', icon: ScanLine },
@@ -76,6 +77,7 @@ export const navForRole = (role) => {
     case ROLES.ADMIN:
       return [
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
+        { to: '/live', label: 'Live', icon: Radio },
         { to: '/inventory', label: 'Stock', icon: Boxes },
         { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/count', label: 'Count', icon: ScanLine },
@@ -87,6 +89,7 @@ export const navForRole = (role) => {
     case ROLES.OWNER:
       return [
         { to: '/owner-list', label: 'List', icon: ListIcon },
+        { to: '/live', label: 'Live', icon: Radio },
         { to: '/approvals', label: 'Approvals', icon: CheckSquare },
         { to: '/loans', label: 'Loans', icon: DollarSign },
         { to: '/pad-archive', label: 'Pad', icon: Archive },

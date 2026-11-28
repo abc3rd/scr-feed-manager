@@ -27,6 +27,11 @@ const Fulfillment = lazy(() => import('./pages/Fulfillment'));
 const FulfillmentDetail = lazy(() => import('./pages/FulfillmentDetail'));
 const Sales = lazy(() => import('./pages/Sales'));
 const Count = lazy(() => import('./pages/Count'));
+const ShelfSpots = lazy(() => import('./pages/ShelfSpots'));
+const SpotScan = lazy(() => import('./pages/SpotScan'));
+const LiveOrders = lazy(() => import('./pages/LiveOrders'));
+const LiveOrder = lazy(() => import('./pages/LiveOrder'));
+const Incoming = lazy(() => import('./pages/Incoming'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -91,6 +96,7 @@ const AnimatedRoutes = () => {
             <Route path="/barn/:token" element={<BarnProfile />} />
             <Route path="/q/:productId" element={<ProductQr />} />
             <Route path="/r/:token" element={<Receipt />} />
+            <Route path="/s/:code" element={<SpotScan />} />
             <Route element={<AppLayout />}>
               <Route path="/shop" element={<Shop />} />
               <Route path="/cart" element={<Cart />} />
@@ -104,6 +110,10 @@ const AnimatedRoutes = () => {
               <Route path="/fulfillment/:ticketId" element={<RoleRoute allow={['staff','admin','owner']}><FulfillmentDetail /></RoleRoute>} />
               <Route path="/sales" element={<RoleRoute allow={['staff','admin','owner']}><Sales /></RoleRoute>} />
               <Route path="/count" element={<RoleRoute allow={['staff','admin','owner']}><Count /></RoleRoute>} />
+              <Route path="/spots" element={<RoleRoute allow={['staff','admin','owner']}><ShelfSpots /></RoleRoute>} />
+              <Route path="/incoming" element={<RoleRoute allow={['staff','admin','owner']}><Incoming /></RoleRoute>} />
+              <Route path="/live" element={<RoleRoute allow={['staff','admin','owner']}><LiveOrders /></RoleRoute>} />
+              <Route path="/live/:id" element={<LiveOrder />} />
               <Route path="/inventory" element={<RoleRoute allow={['staff','admin','owner']}><Inventory /></RoleRoute>} />
               <Route path="/calendar" element={<RoleRoute allow={['customer','staff','admin','owner']}><Calendar /></RoleRoute>} />
               <Route path="/today" element={<RoleRoute allow={['staff','admin','owner']}><TodayList /></RoleRoute>} />
