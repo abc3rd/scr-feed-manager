@@ -101,6 +101,13 @@
     "order_number": {
       "type": "string"
     },
+    "ordered_at": {
+      "description": "When the customer placed the order (Shopify's order time for web orders). Falls back to created_date.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "payment_status": {
       "default": "unpaid",
       "description": "unpaid = card only held (or not paid). paid = held card charged when picked up or loaded.",
