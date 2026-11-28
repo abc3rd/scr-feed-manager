@@ -74,6 +74,7 @@ export default function Receipt() {
           <Button asChild><a href={r.reorder_url}><ShoppingCart className="h-4 w-4 mr-1" /> Reorder everything</a></Button>
         )}
         <Button variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4 mr-1" /> Print</Button>
+        <Button variant="outline" asChild><a href="https://scrfeed.com/account">Your account and past orders</a></Button>
       </div>
     </div>
   );
