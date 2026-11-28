@@ -154,6 +154,7 @@ export default async function (req: Request) {
     // Create the Order — status pending, NO inventory deduction (two-step fulfillment)
     const order = await base44.asServiceRole.entities.Order.create({
       user_id: userId,
+      customer_name: user?.full_name || null,
       status: 'pending',
       payment_status: 'unpaid',
       fulfillment_type: fulfillment,
