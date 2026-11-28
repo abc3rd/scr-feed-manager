@@ -12,7 +12,7 @@ const hay = {
 };
 const order = (over = {}) => ({
   id: 'o1', order_number: 'WEB-1002', status: 'completed', payment_status: 'paid',
-  customer_name: 'Angela M Lanier', customer_number: 'SCR-123456', receipt_token: 'TOKEN1234567890ABCDEF',
+  customer_name: 'Angela M Lanier', customer_number: 'SCR-123456', receipt_token: 'TOKEN1234567890ABCDE',
   user_id: 'u_angela', ordered_at: '2026-11-28T13:38:06Z', fulfillment_type: 'pickup',
   delivery_address: '12 Secret Rd', subtotal: 157.5, discount_amount: 0, total: 157.5,
   items: [{ product_id: 'p_hay', name: 'Floralta round bale', quantity: 2, unit_price: 78.75, line_total: 157.5, shopify_variant_id: '111' }],
@@ -33,7 +33,7 @@ async function withOrders(orders, user = null) {
 describe('order-receipt', () => {
   it('opens a receipt by its token with no sign-in, one Product QR per line', async () => {
     await withOrders([order()]);
-    const res = await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDEF' }));
+    const res = await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDE' }));
     expect(res.status).toBe(200);
     const r = await res.json();
     expect(r).toMatchObject({ order_number: 'WEB-1002', customer_number: 'SCR-123456', customer_name: 'Angela M Lanier', total: 157.5 });
@@ -47,7 +47,7 @@ describe('order-receipt', () => {
 
   it('never shows the delivery address, email or internal ids on a receipt', async () => {
     await withOrders([order()]);
-    const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDEF' }))).json();
+    const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDE' }))).json();
     const text = JSON.stringify(r);
     expect(text).not.toContain('Secret Rd');
     expect(text).not.toContain('u_angela');
@@ -62,7 +62,7 @@ describe('order-receipt', () => {
 
   it('a line with no matched product points its QR at a store search, not a dead link', async () => {
     await withOrders([order({ items: [{ product_id: 'shopify-variant-999', name: 'Odd item', quantity: 1, unit_price: 5, line_total: 5, shopify_variant_id: '999' }] })]);
-    const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDEF' }))).json();
+    const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDE' }))).json();
     expect(r.lines[0].scan_url).toBe('https://scrfeed.com/search?q=Odd%20item');
   });
 
