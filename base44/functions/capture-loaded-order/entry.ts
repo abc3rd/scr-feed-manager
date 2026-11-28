@@ -130,7 +130,7 @@ export default async function (req: Request) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'admin' && user.role !== 'staff') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    if (!['admin', 'staff', 'owner'].includes(user.role)) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const body: any = await req.json().catch(() => ({}));
     // A workflow trigger may pass the order as entity_id.
@@ -183,7 +183,10 @@ export default async function (req: Request) {
     };
 
     const alert = async (step: string, message: string) => {
-      const admins = await db.User.filter({ role: 'admin' }, '-created_date', 50).catch(() => []);
+      const admins = [
+        ...await db.User.filter({ role: 'admin' }, '-created_date', 50).catch(() => []),
+        ...await db.User.filter({ role: 'owner' }, '-created_date', 50).catch(() => []),
+      ];
       const subject = `Card NOT charged: ${order.order_number || orderId} was loaded but the charge failed`;
       const text = `Order ${order.order_number || orderId} was loaded on the truck, but charging the card failed at step "${step}":\n\n${message}\n\nNothing will retry on its own. Open the order in Shopify and charge or cancel it by hand, or retry from the feed app after fixing the cause.\n\n— SCR Feed Manager`;
       for (const a of admins) {
