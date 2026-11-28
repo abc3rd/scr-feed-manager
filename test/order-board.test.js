@@ -68,10 +68,13 @@ describe('one shared history', () => {
   });
 });
 
+// The fake SDK makes its own ids, so stored orders leave id out.
+const fresh = (extra) => { const { id: _id, ...rest } = order(extra); return rest; };
+
 describe('order-board function', () => {
   it('writes the entry and the order change together, and the history cannot be edited from the app', async () => {
     const db = useFakeBase44({ user: driver });
-    const o = await db.entities.Order.create(order());
+    const o = await db.entities.Order.create(fresh());
     const res = await handler(jsonRequest({ action: 'act', order_id: o.id, kind: 'claim_dropoff', message: 'Headed that way' }));
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -81,13 +84,13 @@ describe('order-board function', () => {
   });
   it('keeps one company out of another company\'s orders', async () => {
     const db = useFakeBase44({ user: { ...driver, company: 'other' } });
-    const o = await db.entities.Order.create(order());
+    const o = await db.entities.Order.create(fresh());
     const res = await handler(jsonRequest({ action: 'get', order_id: o.id }));
     expect(res.status).toBe(404);
   });
   it('shows a customer their own order without staff notes or ticket details', async () => {
     const db = useFakeBase44({ user: owner });
-    const o = await db.entities.Order.create(order());
+    const o = await db.entities.Order.create(fresh());
     await handler(jsonRequest({ action: 'act', order_id: o.id, kind: 'note', message: 'Gate code is on the account' }));
     db.signIn(customer);
     const res = await handler(jsonRequest({ action: 'get', order_id: o.id }));
@@ -98,7 +101,7 @@ describe('order-board function', () => {
   });
   it('refuses a bad action without writing anything', async () => {
     const db = useFakeBase44({ user: driver });
-    const o = await db.entities.Order.create(order({ fulfillment_type: 'pickup' }));
+    const o = await db.entities.Order.create(fresh({ fulfillment_type: 'pickup' }));
     const res = await handler(jsonRequest({ action: 'act', order_id: o.id, kind: 'claim_dropoff' }));
     expect(res.status).toBe(409);
     expect(db.rows('OrderEvent')).toHaveLength(0);
