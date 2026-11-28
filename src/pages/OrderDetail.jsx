@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import OrderStatusBadge from '@/components/OrderStatusBadge';
 import FulfillmentProgress from '@/components/FulfillmentProgress';
-import { ArrowLeft, Ticket } from 'lucide-react';
+import { ArrowLeft, Ticket, Receipt as ReceiptIcon } from 'lucide-react';
 
 const TICKET_STATUS_STYLES = {
   open: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
@@ -52,6 +52,7 @@ export default function OrderDetail() {
         <div>
           <h1 className="font-heading font-bold text-xl">{order.order_number}</h1>
           <p className="text-sm text-muted-foreground">{new Date(order.created_date).toLocaleString()}</p>
+          <ReceiptLink orderId={order.id} />
         </div>
         <OrderStatusBadge status={order.status} />
       </div>
@@ -128,5 +129,22 @@ export default function OrderDetail() {
         ))}
       </div>
     </div>
+  );
+}
+// Opens this order's cloud Receipt (makes the receipt link the first time).
+function ReceiptLink({ orderId }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = React.useState(false);
+  const open = async () => {
+    setBusy(true);
+    try {
+      const { data } = await base44.functions.invoke('order-receipt', { order_id: orderId });
+      if (data?.receipt_path) navigate(data.receipt_path);
+    } finally { setBusy(false); }
+  };
+  return (
+    <Button variant="link" className="px-0 h-auto" onClick={open} disabled={busy}>
+      <ReceiptIcon className="h-4 w-4 mr-1" /> {busy ? 'Opening receipt…' : 'View receipt'}
+    </Button>
   );
 }
