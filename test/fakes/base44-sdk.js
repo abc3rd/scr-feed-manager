@@ -14,6 +14,9 @@ function makeEntity(rows, name) {
       if (!row) throw new Error(`${name} ${id} not found`);
       return structuredClone(row);
     },
+    async list(_sort, limit = 50, skip = 0) {
+      return [...rows.values()].slice(skip, skip + limit).map((r) => structuredClone(r));
+    },
     async filter(query) {
       return [...rows.values()]
         .filter((r) => Object.entries(query).every(([k, v]) => r[k] === v))
@@ -33,7 +36,7 @@ function makeEntity(rows, name) {
 
 export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
   const tables = {};
-  const names = ['Product', 'Order', 'PickTicket', 'User', 'StarsMember'];
+  const names = ['Product', 'Order', 'PickTicket', 'User', 'StarsMember', 'Announcement', 'Reward'];
   const entities = {};
   for (const n of names) {
     tables[n] = new Map();
