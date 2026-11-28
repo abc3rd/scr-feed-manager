@@ -199,6 +199,94 @@
         "string",
         "null"
       ]
+    },
+    "company": {
+      "type": "string",
+      "default": "scr",
+      "description": "Which client company owns this order (SynCloud Connect / QRAPID). SCR = scr."
+    },
+    "delivery_status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "waiting",
+        "claimed",
+        "out_for_delivery",
+        "delivered",
+        "problem",
+        null
+      ],
+      "default": null,
+      "description": "Live delivery state on the shared order board. waiting = delivery order nobody has taken yet."
+    },
+    "delivery_claim": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Who is taking this delivery (driver, or any staff already headed that way).",
+      "properties": {
+        "by": {
+          "type": "string"
+        },
+        "by_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "type": "string"
+        },
+        "from_location": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "eta": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "alert": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Open problem on the order (customer not home, change request). Pings whoever holds the delivery.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        }
+      }
+    },
+    "last_event_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Time of the newest entry in the order's live history."
     }
   },
   "required": [
