@@ -5,7 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { ScanLine, Search, Trash2, Send, Camera, X, CheckCircle2, Loader2 } from 'lucide-react';
+import { ScanLine, Search, Trash2, Send, Camera, CheckCircle2, Loader2, Images } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import AisleWalk from '@/components/AisleWalk';
+import StorePicker, { defaultStore, STORE_NAMES } from '@/components/StorePicker';
 import QrScanner from '@/components/QrScanner';
 
 // Count screen: staff scan a Product QR (or search), type what is on the shelf,
@@ -59,6 +62,9 @@ export default function Count() {
   const [isTest, setIsTest] = useState(false);
   const [sent, setSent] = useState(null);
   const qtyRef = useRef(null);
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState(params.get('spot') ? 'walk' : 'scan');
+  const [store, setStore] = useState(() => defaultStore(user));
 
   useEffect(() => { writeDraft(lines); }, [lines]);
   useEffect(() => { if (current) qtyRef.current?.focus(); }, [current]);
@@ -105,6 +111,7 @@ export default function Count() {
     try {
       const res = await base44.functions.invoke('submit-count', {
         is_test: isTest,
+        location: store,
         lines: lines.map((l) => ({ product_id: l.product_id, counted_qty: l.counted_qty })),
       });
       setSent(res.data);
@@ -124,15 +131,26 @@ export default function Count() {
           <ScanLine className="h-5 w-5" />
           <h2 className="font-heading font-bold text-xl">Count stock</h2>
         </div>
-        <span className="text-sm text-muted-foreground">Fort Myers</span>
+        <StorePicker user={user} value={store} onChange={setStore} />
       </div>
+
+      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="How to count">
+        <Button role="tab" aria-selected={mode === 'scan'} variant={mode === 'scan' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('scan')}>
+          <ScanLine className="h-4 w-4 mr-2" /> Item by item
+        </Button>
+        <Button role="tab" aria-selected={mode === 'walk'} variant={mode === 'walk' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('walk')}>
+          <Images className="h-4 w-4 mr-2" /> Aisle photo
+        </Button>
+      </div>
+
+      {mode === 'walk' ? <AisleWalk store={store} initialCode={params.get('spot')} /> : (<>
 
       {sent && (
         <Card className="p-4 border-green-600/40 bg-green-50 dark:bg-green-950/30">
           <div className="flex gap-2 items-start">
             <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5" />
             <div className="text-sm">
-              <p className="font-medium">Count {sent.session_code} sent{isTest ? ' (test)' : ''}.</p>
+              <p className="font-medium">Count {sent.session_code} sent for {STORE_NAMES[store]}{isTest ? ' (test)' : ''}.</p>
               <p>{sent.matched} matched Shopify. {sent.waiting > 0 ? `${sent.waiting} differ and are waiting for approval.` : 'Nothing needs approval.'}</p>
             </div>
           </div>
@@ -210,6 +228,7 @@ export default function Count() {
           </Button>
         </div>
       )}
+      </>)}
     </div>
   );
 }
