@@ -1,5 +1,11 @@
 // In-memory stand-in for the Base44 SDK client used by server functions.
 let current = null;
+const functionHandlers = new Map();
+
+// Lets a server function call another one (base44.functions.invoke) in tests.
+export function registerFunction(name, handler) {
+  functionHandlers.set(name, handler);
+}
 
 export function createClientFromRequest() {
   if (!current) throw new Error('Call useFakeBase44() in the test first');
@@ -51,9 +57,23 @@ export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
     UploadFile: async ({ file }) => ({ file_url: `https://files.test/${file.name}` }),
     SendEmail: async (msg) => { emails.push(msg); return { ok: true }; },
   } };
+  const functions = {
+    // Like the real SDK (axios): resolves { data } on 2xx, throws with .response otherwise.
+    async invoke(name, data) {
+      const handler = functionHandlers.get(name);
+      if (!handler) throw Object.assign(new Error(`No function ${name}`), { response: { status: 404, data: {} } });
+      const res = await handler(new Request('https://scr.test/fn', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
+      }));
+      const body = await res.json();
+      if (res.status >= 400) throw Object.assign(new Error(`HTTP ${res.status}`), { response: { status: res.status, data: body } });
+      return { data: body, status: res.status };
+    },
+  };
   current = {
     auth: { me: async () => (user ? structuredClone(tables.User.get(user.id)) : null) },
     entities,
+    functions,
     asServiceRole: { entities, integrations },
   };
 
