@@ -1,6 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { useFakeBase44, createClientFromRequest } from './fakes/base44-sdk.js';
 import intake from '../base44/functions/intake-shopify-order/entry.ts';
+import completePickTicket from '../base44/functions/complete-pick-ticket/entry.ts';
+import captureLoadedOrder from '../base44/functions/capture-loaded-order/entry.ts';
+import { useFakeShopify } from './fakes/shopify-admin.js';
+import { jsonRequest } from './helpers.js';
 
 // A Customer who buys on scrfeed.com (not through the app) still gets an
 // Order and a Pick Ticket, so the yard can load it and the held card is
@@ -81,6 +85,23 @@ describe('web orders become Pick Tickets', () => {
     expect(pos.status).toBe('skipped');
     expect(cancelled.status).toBe('skipped');
     expect(db.orders()).toHaveLength(0);
+  });
+
+  it('loading a web order on the truck charges its held card', async () => {
+    const db = useFakeBase44({ products: [knife], users: [{ id: 'u_admin', role: 'admin', email: 'o@scr.test' }] });
+    globalThis.Deno.env.get = (n) => ({ SCR_INTAKE_KEY: KEY, SHOPIFY_CAPTURE_ENABLED: 'on', SHOPIFY_ADMIN_TOKEN: 't' })[n] ?? realEnv(n);
+    const shopify = useFakeShopify({ orders: [{ id: 'gid://shopify/Order/19074691825901', name: '#1002', authorized: 77.99,
+      lines: [{ variant: '68445782769901', price: 77.99, qty: 1 }] }] });
+    await post(webOrder());
+    db.signIn({ id: 'u_staff', role: 'staff' });
+    await completePickTicket(jsonRequest({ ticket_id: db.tickets()[0].id,
+      verified_items: [{ product_id: 'p_knife', verified_quantity: 1 }] }));
+    db.signIn({ id: 'u_admin', role: 'admin', email: 'o@scr.test' });
+
+    const body = await (await captureLoadedOrder(jsonRequest({ order_id: db.orders()[0].id }))).json();
+
+    expect(body).toMatchObject({ status: 'captured', captured_amount: 77.99, shopify_order: '#1002' });
+    expect(shopify.order('gid://shopify/Order/19074691825901').fulfilled).toBe(true);
   });
 
   it('refuses a request without the intake key', async () => {
