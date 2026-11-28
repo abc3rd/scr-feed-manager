@@ -173,3 +173,18 @@ describe('receipt timestamps and the printed delivery copy', () => {
     expect(r.staff).toBeUndefined();
   });
 });
+
+describe('receipt QRs through the scan logger', () => {
+  it('when the logger is switched on, each line QR goes through it with the order number', async () => {
+    const realEnv = globalThis.Deno.env.get;
+    globalThis.Deno.env.get = (n) => (n === 'SCAN_LOGGER_BASE' ? 'https://logger.test/' : realEnv(n));
+    try {
+      const db = useFakeBase44({ products: [hay] });
+      const { createClientFromRequest } = await import('./fakes/base44-sdk.js');
+      await createClientFromRequest().entities.Order.create(order());
+      const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDE' }))).json();
+      expect(r.lines[0].scan_url).toBe('https://logger.test/q/scr/p/p_hay?o=WEB-1002');
+      expect(db.orders()).toHaveLength(1);
+    } finally { globalThis.Deno.env.get = realEnv; }
+  });
+});
