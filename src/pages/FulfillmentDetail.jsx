@@ -1,3 +1,4 @@
+import { orderTag } from '@/lib/orderTag';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -132,7 +133,7 @@ export default function FulfillmentDetail() {
         <h1 className="font-heading font-bold text-xl">{ticket.ticket_number}</h1>
         {order && (
           <p className="text-sm">
-            {order.customer_name || 'No name on order'} · Ordered {orderDate(order)}
+            {orderTag(order)}{order.customer_number ? ` · ${order.customer_number}` : ''} · Ordered {orderDate(order)}
             {order.shopify_order_name ? ` · ${order.shopify_order_name}` : ''} · {money(order.total)}
           </p>
         )}

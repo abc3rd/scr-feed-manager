@@ -15,6 +15,7 @@ import { CartProvider } from './lib/CartContext';
 const Landing = lazy(() => import('./pages/Landing'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
+const Receipt = lazy(() => import('./pages/Receipt'));
 const BarnProfile = lazy(() => import('./pages/BarnProfile'));
 const ProductQr = lazy(() => import('./pages/ProductQr'));
 const Shop = lazy(() => import('./pages/Shop'));
@@ -89,6 +90,7 @@ const AnimatedRoutes = () => {
             <Route path="/contact" element={<Contact />} />
             <Route path="/barn/:token" element={<BarnProfile />} />
             <Route path="/q/:productId" element={<ProductQr />} />
+            <Route path="/r/:token" element={<Receipt />} />
             <Route element={<AppLayout />}>
               <Route path="/shop" element={<Shop />} />
               <Route path="/cart" element={<Cart />} />

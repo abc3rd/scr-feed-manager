@@ -1,0 +1,80 @@
+import React from 'react';
+import { useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Loader2, AlertCircle, Printer, ShoppingCart } from 'lucide-react';
+import { lastFour } from '@/lib/orderTag';
+
+const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+
+// Receipt: the cloud copy of an Order. Each line carries its Product QR, so the
+// Customer can scan it later ("I don't know the name, but scan this") to
+// reorder that exact product or share it with a friend.
+export default function Receipt() {
+  const { token } = useParams();
+  const { data: r, isLoading, error } = useQuery({
+    queryKey: ['receipt', token],
+    queryFn: async () => (await base44.functions.invoke('order-receipt', { token })).data,
+    retry: false,
+  });
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-muted-foreground" /></div>;
+  }
+  if (error || !r) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center">
+        <AlertCircle className="h-10 w-10 text-destructive" />
+        <p className="font-medium">This receipt link isn't valid.</p>
+      </div>
+    );
+  }
+
+  const when = r.ordered_at ? new Date(r.ordered_at).toLocaleString() : '';
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 print:py-0">
+      <header className="space-y-1">
+        <p className="text-sm text-muted-foreground">Sweet Cypress Ranch · Receipt</p>
+        <h1 className="font-heading font-bold text-2xl">Order {r.shopify_order_name || r.order_number}</h1>
+        <p className="text-sm">{r.customer_name || 'Customer'}{r.customer_number ? ` · Customer ${r.customer_number}` : ''}</p>
+        <p className="text-sm text-muted-foreground">
+          {when}{r.order_number ? ` · Ref ${r.order_number}` : ''} · {r.fulfillment_type === 'delivery' ? 'Delivery' : 'Pickup'} · {r.payment_status === 'paid' ? 'Paid' : 'Not charged yet'}
+        </p>
+      </header>
+
+      <p className="text-sm">Scan any code below to order that item again, or share it with a friend.</p>
+
+      <div className="space-y-3">
+        {r.lines.map((l, i) => (
+          <Card key={i} className="p-3 flex gap-3 items-center break-inside-avoid">
+            <a href={l.scan_url} aria-label={`Reorder ${l.name}`} className="shrink-0">
+              <img src={l.qr_image} alt={`QR code for ${l.name}`} width={112} height={112} className="rounded bg-white p-1" />
+            </a>
+            <div className="min-w-0 flex-1 space-y-1">
+              <a href={l.shop_url} className="font-medium hover:underline block">{l.name}</a>
+              <p className="text-sm text-muted-foreground">{l.quantity} {l.unit_of_measure} × {money(l.unit_price)}</p>
+              <p className="text-xs text-muted-foreground">Order ••••{lastFour(r.shopify_order_name || r.order_number)}{r.customer_number ? ` · ${r.customer_number}` : ''}</p>
+            </div>
+            <p className="font-semibold">{money(l.line_total)}</p>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="p-4 space-y-1 text-sm">
+        {r.subtotal != null && <div className="flex justify-between"><span>Subtotal</span><span>{money(r.subtotal)}</span></div>}
+        {Number(r.discount_amount) > 0 && <div className="flex justify-between"><span>Discount</span><span>-{money(r.discount_amount)}</span></div>}
+        <div className="flex justify-between font-semibold text-base"><span>Total</span><span>{money(r.total)}</span></div>
+        <p className="text-xs text-muted-foreground">Tax, if any, is on your Shopify order confirmation.</p>
+      </Card>
+
+      <div className="flex flex-wrap gap-2 print:hidden">
+        {r.reorder_url && (
+          <Button asChild><a href={r.reorder_url}><ShoppingCart className="h-4 w-4 mr-1" /> Reorder everything</a></Button>
+        )}
+        <Button variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4 mr-1" /> Print</Button>
+      </div>
+    </div>
+  );
+}

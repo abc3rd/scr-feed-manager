@@ -1,3 +1,4 @@
+import { orderTag } from '@/lib/orderTag';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -138,7 +139,7 @@ export default function Fulfillment() {
                       <p className="font-medium">{ticket.ticket_number}</p>
                       <p className="text-sm flex items-center gap-1">
                         <User className="h-3.5 w-3.5 text-muted-foreground" />
-                        {order?.customer_name || 'No name on order'}
+                        {order ? orderTag(order) : 'No name on order'}
                       </p>
                       {order && (
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
