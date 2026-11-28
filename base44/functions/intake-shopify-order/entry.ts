@@ -24,6 +24,7 @@ const customerFields = (o: any) => {
   return id ? { shopify_customer_id: id, customer_number: `SCR-${id.slice(-6).padStart(6, '0')}` } : {};
 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
+// Cloud receipt link, returned so n8n can save it on the HighLevel contact.
 const receiptUrl = (token: unknown) => (token ? `https://app.scrfeed.com/r/${token}` : null);
 
 export default async function (req: Request) {
