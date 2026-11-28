@@ -5,7 +5,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // gets a token, lists the app's granted scopes, and reads one order.
 // Never writes anything to Shopify. Staff session or x-intake-key.
 
-const env = (n: string) => Deno.env.get(n) || '';
+const env = (n: string) => (Deno.env.get(n) || '').trim();
 const shop = () => env('SHOPIFY_SHOP_DOMAIN') || 'mdppwz-j0.myshopify.com';
 const NEEDED = ['read_orders', 'write_orders', 'write_order_edits', 'read_merchant_managed_fulfillment_orders', 'write_merchant_managed_fulfillment_orders'];
 
@@ -28,8 +28,18 @@ export default async function (req: Request) {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ grant_type: 'client_credentials', client_id: env('SHOPIFY_CLIENT_ID'), client_secret: env('SHOPIFY_CLIENT_SECRET') }),
       });
-      const tj: any = await t.json().catch(() => ({}));
-      if (!t.ok || !tj.access_token) return Response.json({ ok: false, step: 'token', http: t.status, error: tj.error_description || tj.error || tj.errors || 'no token' });
+      const raw = await t.text();
+      let tj: any = {};
+      try { tj = JSON.parse(raw); } catch { /* not JSON */ }
+      if (!t.ok || !tj.access_token) {
+        const id = env('SHOPIFY_CLIENT_ID');
+        const rawId = Deno.env.get('SHOPIFY_CLIENT_ID') || '';
+        const rawSecret = Deno.env.get('SHOPIFY_CLIENT_SECRET') || '';
+        return Response.json({ ok: false, step: 'token', http: t.status, shopify_said: raw.slice(0, 300),
+          client_id_start: id.slice(0, 8), client_id_length: id.length, client_id_had_spaces: rawId !== id,
+          secret_length: env('SHOPIFY_CLIENT_SECRET').length, secret_had_spaces: rawSecret !== rawSecret.trim(),
+          secret_starts_shpss: env('SHOPIFY_CLIENT_SECRET').startsWith('shpss_') });
+      }
       token = tj.access_token;
     }
     const query = `query Check($id: ID!) { currentAppInstallation { accessScopes { handle } } order(id: $id) { name displayFinancialStatus displayFulfillmentStatus capturable totalCapturableSet { shopMoney { amount } } } }`;
