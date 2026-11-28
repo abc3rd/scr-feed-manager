@@ -41,7 +41,7 @@ describe('order-receipt', () => {
     expect(r.lines[0]).toMatchObject({ name: 'Floralta round bale', quantity: 2, unit_price: 78.75, line_total: 157.5 });
     expect(r.lines[0].scan_url).toBe('https://app.scrfeed.com/q/p_hay?o=WEB-1002');
     expect(r.lines[0].qr_image).toContain('https://app.scrfeed.com/q/p_hay?o=WEB-1002');
-    expect(r.lines[0].shop_url).toBe('https://scrfeed.com/products/floralta-round-bale');
+    expect(r.lines[0].shop_url).toBe('https://scrfeed.com/variants/111');
     expect(r.reorder_url).toBe('https://scrfeed.com/cart/111:2');
   });
 
@@ -60,10 +60,11 @@ describe('order-receipt', () => {
     expect((await receipt(jsonRequest({ token: '' }))).status).toBe(400);
   });
 
-  it('a line with no matched product points its QR at a store search, not a dead link', async () => {
+  it('a line with no matched product still points at that exact Shopify variant, never a search', async () => {
     await withOrders([order({ items: [{ product_id: 'shopify-variant-999', name: 'Odd item', quantity: 1, unit_price: 5, line_total: 5, shopify_variant_id: '999' }] })]);
     const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDE' }))).json();
-    expect(r.lines[0].scan_url).toBe('https://scrfeed.com/search?q=Odd%20item');
+    expect(r.lines[0].scan_url).toBe('https://scrfeed.com/variants/999');
+    expect(JSON.stringify(r)).not.toContain('/search');
   });
 
   it('staff can open any order by id and get its receipt link; a token is made if missing', async () => {

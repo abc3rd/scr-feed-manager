@@ -33,10 +33,11 @@ async function line(db: any, item: any, orderNumber: string) {
   const product = item.product_id && !String(item.product_id).startsWith('shopify-variant-')
     ? await db.Product.get(item.product_id).catch(() => null)
     : null;
-  const search = `${STORE}/search?q=${encodeURIComponent(item.name || '')}`;
-  const scan_url = product
-    ? `${scanBase()}/q/${product.id}?o=${encodeURIComponent(orderNumber)}`
-    : search;
+  // Exact Shopify variant first, never a search: the same line always opens the same item.
+  const variant = item.shopify_variant_id || product?.shopify_variant_id;
+  const store = variant ? `${STORE}/variants/${variant}`
+    : product?.shopify_handle ? `${STORE}/products/${product.shopify_handle}` : null;
+  const scan_url = product ? `${scanBase()}/q/${product.id}?o=${encodeURIComponent(orderNumber)}` : store;
   return {
     name: item.name,
     quantity: item.quantity,
@@ -44,9 +45,9 @@ async function line(db: any, item: any, orderNumber: string) {
     unit_price: item.unit_price,
     line_total: item.line_total,
     image_url: product?.image_url || null,
-    shop_url: product?.shopify_handle ? `${STORE}/products/${product.shopify_handle}` : search,
+    shop_url: store,
     scan_url,
-    qr_image: await QRCode.toDataURL(scan_url, { width: 240, margin: 1, errorCorrectionLevel: 'M' }),
+    qr_image: scan_url ? await QRCode.toDataURL(scan_url, { width: 240, margin: 1, errorCorrectionLevel: 'M' }) : null,
   };
 }
 

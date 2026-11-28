@@ -13,8 +13,9 @@ describe('order tag', () => {
 });
 
 describe('no-account Product QR', () => {
-  it('opens the product on scrfeed.com, or a store search if it has no handle', () => {
+  it('opens that exact variant on scrfeed.com, then the product page, and never a search', () => {
+    expect(storeProductUrl({ shopify_variant_id: '111', shopify_handle: 'floralta-round-bale' })).toBe('https://scrfeed.com/variants/111');
     expect(storeProductUrl({ shopify_handle: 'floralta-round-bale' })).toBe('https://scrfeed.com/products/floralta-round-bale');
-    expect(storeProductUrl({ name: 'Sweet feed' })).toBe('https://scrfeed.com/search?q=Sweet%20feed');
+    expect(storeProductUrl({ name: 'Sweet feed' })).toBeNull();
   });
 });

@@ -27,7 +27,9 @@ export default function ProductQr() {
       .then((product) => {
         if (cancelled) return;
         if (!isAuthenticated && product) {
-          window.location.replace(storeProductUrl(product));
+          const url = storeProductUrl(product);
+          if (url) window.location.replace(url);
+          else setError('This code is not linked to a store item yet.');
           return;
         }
         if (!product || product.is_active === false || !(Number(product.price) > 0) || availableQty(product) <= 0) {

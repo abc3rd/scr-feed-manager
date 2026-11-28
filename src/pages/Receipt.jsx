@@ -66,11 +66,13 @@ export default function Receipt() {
       <div className="space-y-3">
         {r.lines.map((l, i) => (
           <Card key={i} className="p-3 flex gap-3 items-center break-inside-avoid">
-            <a href={l.scan_url} aria-label={`Reorder ${l.name}`} className="shrink-0">
-              <img src={l.qr_image} alt={`QR code for ${l.name}`} width={112} height={112} className="rounded bg-white p-1" />
-            </a>
+            {l.qr_image ? (
+              <a href={l.scan_url} aria-label={`Reorder ${l.name}`} className="shrink-0">
+                <img src={l.qr_image} alt={`QR code for ${l.name}`} width={112} height={112} className="rounded bg-white p-1" />
+              </a>
+            ) : <div className="w-28 shrink-0 text-xs text-muted-foreground">No code: item not linked</div>}
             <div className="min-w-0 flex-1 space-y-1">
-              <a href={l.shop_url} className="font-medium hover:underline block">{l.name}</a>
+              {l.shop_url ? <a href={l.shop_url} className="font-medium hover:underline block">{l.name}</a> : <p className="font-medium">{l.name}</p>}
               <p className="text-sm text-muted-foreground">{l.quantity} {l.unit_of_measure} × {money(l.unit_price)}</p>
               <p className="text-xs text-muted-foreground">Order ••••{lastFour(r.shopify_order_name || r.order_number)}{r.customer_number ? ` · ${r.customer_number}` : ''}</p>
             </div>

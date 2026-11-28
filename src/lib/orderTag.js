@@ -11,8 +11,10 @@ export function orderTag(order) {
   return four ? `${name} · ••••${four}` : name;
 }
 
-// Where a Product QR sends someone with no account: that product on scrfeed.com.
+// Where a Product QR sends someone with no account: that exact variant on
+// scrfeed.com, else its product page. Never a search: same code, same item.
 export function storeProductUrl(product) {
+  if (product?.shopify_variant_id) return `https://scrfeed.com/variants/${product.shopify_variant_id}`;
   if (product?.shopify_handle) return `https://scrfeed.com/products/${product.shopify_handle}`;
-  return `https://scrfeed.com/search?q=${encodeURIComponent(product?.name || '')}`;
+  return null;
 }
