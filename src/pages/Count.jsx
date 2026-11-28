@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { ScanLine, Search, Trash2, Send, Camera, CheckCircle2, Loader2, Images } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AisleWalk from '@/components/AisleWalk';
 import StorePicker, { defaultStore, STORE_NAMES } from '@/components/StorePicker';
 import QrScanner from '@/components/QrScanner';
@@ -141,6 +141,11 @@ export default function Count() {
         <Button role="tab" aria-selected={mode === 'walk'} variant={mode === 'walk' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('walk')}>
           <Images className="h-4 w-4 mr-2" /> Aisle photo
         </Button>
+      </div>
+
+      <div className="flex gap-4 text-sm">
+        <Link to="/spots" className="text-primary hover:underline">Shelf labels</Link>
+        <Link to="/incoming" className="text-primary hover:underline">Incoming stock</Link>
       </div>
 
       {mode === 'walk' ? <AisleWalk store={store} initialCode={params.get('spot')} /> : (<>
