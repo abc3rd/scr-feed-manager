@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ArrowLeft, Check } from 'lucide-react';
+import { Loader2, ArrowLeft, Truck } from 'lucide-react';
 
 export default function FulfillmentDetail() {
   const { ticketId } = useParams();
@@ -54,10 +54,10 @@ export default function FulfillmentDetail() {
     },
     onSuccess: (data) => {
       toast({
-        title: 'Ticket completed',
+        title: 'Loaded on truck',
         description:
           data.order_status === 'completed'
-            ? 'Order fully fulfilled & points awarded.'
+            ? 'Order loaded. The card is charged for what went on the truck.'
             : `Order ${data.order_status}. ${data.open_tickets_remaining} ticket(s) remaining.`,
       });
       navigate('/fulfillment');
@@ -109,7 +109,9 @@ export default function FulfillmentDetail() {
 
       <div>
         <h1 className="font-heading font-bold text-xl">{ticket.ticket_number}</h1>
-        <p className="text-sm text-muted-foreground">Verify physical counts before completing.</p>
+        <p className="text-sm text-muted-foreground">
+          Enter what actually goes on the truck. The customer's card is charged only for what is loaded.
+        </p>
       </div>
 
       <Card className="p-4">
@@ -150,9 +152,9 @@ export default function FulfillmentDetail() {
 
       <Button className="w-full" size="lg" onClick={handleComplete} disabled={submitting}>
         {submitting ? (
-          <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Completing…</>
+          <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving…</>
         ) : (
-          <><Check className="h-4 w-4 mr-2" /> Complete Ticket</>
+          <><Truck className="h-4 w-4 mr-2" /> Loaded on truck</>
         )}
       </Button>
     </div>
