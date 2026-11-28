@@ -11,7 +11,7 @@ const hay = {
   shopify_handle: 'floralta-round-bale', shopify_variant_id: '111', is_active: true,
 };
 const order = (over = {}) => ({
-  id: 'o1', order_number: 'WEB-1002', status: 'completed', payment_status: 'paid',
+  order_number: 'WEB-1002', status: 'completed', payment_status: 'paid',
   customer_name: 'Angela M Lanier', customer_number: 'SCR-123456', receipt_token: 'TOKEN1234567890ABCDE',
   user_id: 'u_angela', ordered_at: '2026-11-28T13:38:06Z', fulfillment_type: 'pickup',
   delivery_address: '12 Secret Rd', subtotal: 157.5, discount_amount: 0, total: 157.5,
