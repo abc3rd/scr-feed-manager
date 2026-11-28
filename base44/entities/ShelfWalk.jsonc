@@ -1,0 +1,155 @@
+{
+  "name": "ShelfWalk",
+  "description": "Audit record of one photo check of a ShelfSpot: the photo, what the AI suggested, what the staff member confirmed, who and when. Written only by the submit-count function; never edited.",
+  "type": "object",
+  "properties": {
+    "company": {
+      "type": "string",
+      "default": "scr",
+      "description": "Which client company owns this record (SynCloud Connect / QRAPID). SCR = scr. Backend functions only read and write the signed-in user's company."
+    },
+    "spot_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "location": {
+      "type": "string",
+      "enum": [
+        "fort_myers",
+        "labelle"
+      ],
+      "description": "Store."
+    },
+    "photo_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "counted_by": {
+      "type": "string"
+    },
+    "counted_at": {
+      "type": "string"
+    },
+    "is_test": {
+      "type": "boolean",
+      "default": false
+    },
+    "session_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Count session sent for approval, if any line had a number."
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ai_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ai_qty": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_stock",
+              "low",
+              "empty"
+            ]
+          },
+          "counted_qty": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "changed_from_ai": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "location",
+    "counted_by",
+    "counted_at",
+    "lines"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "append_only"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "append_only"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "append_only"
+          }
+        }
+      ]
+    }
+  }
+}

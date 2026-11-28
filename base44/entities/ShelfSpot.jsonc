@@ -1,0 +1,140 @@
+{
+  "name": "ShelfSpot",
+  "description": "A labelled place in a store (aisle shelf, hay stack, stock yard, receiving dock). Its QR label opens /s/<code>, a fixed record: where you are and which products belong there.",
+  "type": "object",
+  "properties": {
+    "company": {
+      "type": "string",
+      "default": "scr",
+      "description": "Which client company owns this record (SynCloud Connect / QRAPID). SCR = scr. Backend functions only read and write the signed-in user's company."
+    },
+    "code": {
+      "type": "string",
+      "description": "Fixed label code printed in the QR, e.g. FM-HAY-1. Never reused."
+    },
+    "location": {
+      "type": "string",
+      "enum": [
+        "fort_myers",
+        "labelle"
+      ],
+      "description": "Store."
+    },
+    "label": {
+      "type": "string",
+      "description": "What staff read, e.g. Aisle 3 shelf 2, Hay barn stack 1."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "shelf",
+        "hay_stack",
+        "stock_yard",
+        "receiving"
+      ],
+      "default": "shelf"
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unit_of_measure": {
+            "type": "string"
+          },
+          "full_qty": {
+            "type": "number",
+            "description": "How many fit when the spot is full."
+          },
+          "low_at": {
+            "type": "number",
+            "description": "At or below this count the spot is low."
+          }
+        },
+        "required": [
+          "product_id",
+          "name"
+        ]
+      }
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "code",
+    "location",
+    "label",
+    "kind"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "name": "StockIncoming",
+  "description": "Stock on its way that is not on the shelf yet: items being received at the dock or on the next supplier truck, with when it lands. Counted by availability.",
+  "type": "object",
+  "properties": {
+    "company": {
+      "type": "string",
+      "default": "scr",
+      "description": "Which client company owns this record (SynCloud Connect / QRAPID). SCR = scr. Backend functions only read and write the signed-in user's company."
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string",
+      "enum": [
+        "fort_myers",
+        "labelle"
+      ],
+      "description": "Store."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "receiving",
+        "supplier_truck"
+      ]
+    },
+    "quantity": {
+      "type": "number"
+    },
+    "eta": {
+      "type": "string",
+      "description": "When it will be on the shelf (ISO time)."
+    },
+    "supplier": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "expected",
+        "arrived",
+        "cancelled"
+      ],
+      "default": "expected"
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "product_id",
+    "location",
+    "kind",
+    "quantity",
+    "eta",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "name": "OrderEvent",
+  "description": "One entry in an Order's shared live history: who did what, when. Written only by the order-board function; never edited or deleted.",
+  "type": "object",
+  "properties": {
+    "company": {
+      "type": "string",
+      "default": "scr",
+      "description": "Which client company owns this record (SynCloud Connect / QRAPID). SCR = scr. Backend functions only read and write the signed-in user's company."
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "at": {
+      "type": "string"
+    },
+    "by": {
+      "type": "string",
+      "description": "Email of who did it, or system."
+    },
+    "by_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "role": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "note",
+        "claim_dropoff",
+        "release_claim",
+        "out_for_delivery",
+        "delivered",
+        "report_problem",
+        "resolve_problem",
+        "change_request"
+      ]
+    },
+    "message": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "order_id",
+    "at",
+    "by",
+    "kind"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "append_only"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "append_only"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "append_only"
+          }
+        }
+      ]
+    }
+  }
+}
