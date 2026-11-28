@@ -14,6 +14,8 @@ export default function Inventory() {
   const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
+  const [locFilter, setLocFilter] = useState('all');
+  const showLocFilter = seesAllLocations(user);
 
   const productsQuery = useQuery({
     queryKey: ['inventory-products'],
@@ -29,13 +31,14 @@ export default function Inventory() {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
       if (category !== 'all' && p.category !== category) return false;
+      if (locFilter !== 'all' && p.location !== locFilter) return false;
       if (!q) return true;
       return (
         p.name?.toLowerCase().includes(q) ||
         p.sku?.toLowerCase().includes(q)
       );
     });
-  }, [products, search, category]);
+  }, [products, search, category, locFilter]);
 
   const grouped = useMemo(() => {
     const byCat = {};
@@ -90,10 +93,23 @@ export default function Inventory() {
         </select>
       </div>
 
+      {showLocFilter && (
+        <select
+          value={locFilter}
+          onChange={(e) => setLocFilter(e.target.value)}
+          className="h-11 md:h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+        >
+          <option value="all">All locations</option>
+          {Object.entries(LOCATION_LABELS).filter(([k]) => k !== 'both').map(([k, v]) => (
+            <option key={k} value={k}>{v}</option>
+          ))}
+        </select>
+      )}
+
       {lowStockCount > 0 && (
-        <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+        <div className="flex items-center gap-2 text-sm text-red-700 dark:text-red-400 font-medium">
           <AlertTriangle className="h-4 w-4" />
-          {lowStockCount} product(s) at or below reorder threshold
+          {lowStockCount} product(s) below minimum — restock needed
         </div>
       )}
 
@@ -131,13 +147,16 @@ export default function Inventory() {
                     const available = Math.max(0, stock - reserved);
                     const low = p.track_stock && p.reorder_threshold > 0 && stock <= p.reorder_threshold;
                     return (
-                      <tr key={p.id} className="border-t border-border">
+                      <tr key={p.id} className={cn('border-t border-border', low && 'bg-red-50 dark:bg-red-950/20')}>
                         <td className="px-3 py-2.5">
-                          <p className="font-medium">{p.name}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium">{p.name}</p>
+                            {low && <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-red-600 text-white">LOW</span>}
+                          </div>
                           <p className="text-xs text-muted-foreground capitalize">{p.unit_of_measure}</p>
                         </td>
                         <td className="px-3 py-2.5 text-muted-foreground">{p.sku || '—'}</td>
-                        <td className={cn('px-3 py-2.5 text-right font-medium', low && 'text-amber-600 dark:text-amber-400')}>
+                        <td className={cn('px-3 py-2.5 text-right font-medium', low && 'text-red-600 dark:text-red-400')}>
                           {p.track_stock ? stock : '∞'}
                         </td>
                         <td className="px-3 py-2.5 text-right text-muted-foreground">

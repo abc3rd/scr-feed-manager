@@ -13,7 +13,22 @@ import { Package, RotateCw, Plus, Repeat2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import PullToRefresh from '@/components/PullToRefresh';
 import BuyAgain from '@/components/BuyAgain';
+import RepeatLastOrder from '@/components/RepeatLastOrder';
+import OrderFulfillmentBadge from '@/components/OrderFulfillmentBadge';
 import { availableQty } from '@/lib/stock';
+
+const CATEGORY_LABELS = { hay: 'Hay', feed: 'Feed', grain: 'Grain', supplements: 'Supplement', bedding: 'Bedding', equipment: 'Equipment', other: 'Other' };
+const CATEGORY_STYLES = {
+  hay: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+  feed: 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
+  grain: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-300',
+  supplements: 'bg-green-100 text-green-800 dark:bg-green-950/40 dark:text-green-300',
+  bedding: 'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300',
+  equipment: 'bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300',
+  other: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+};
+const categoryLabel = (c) => CATEGORY_LABELS[c] || c;
+const categoryStyle = (c) => CATEGORY_STYLES[c] || CATEGORY_STYLES.other;
 
 function monthKey(d) {
   const date = new Date(d);
@@ -129,6 +144,8 @@ export default function Orders() {
           </button>
         </div>
 
+        <RepeatLastOrder order={orders[0]} onRepeat={reorderAll} />
+
         <BuyAgain orders={orders} stockMap={stockMap} onAdd={reorderItem} onAddMany={addItems} />
 
         {groupKeys.map((key) => (
@@ -149,6 +166,7 @@ export default function Orders() {
                       <OrderStatusBadge status={order.status} />
                     </div>
                     <FulfillmentProgress tickets={tickets} />
+                    <OrderFulfillmentBadge order={order} />
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">{order.items?.length || 0} item(s)</span>
                       <span className="font-medium">${Number(order.total).toFixed(2)}</span>
@@ -165,6 +183,11 @@ export default function Orders() {
                           <span className={cn('flex-1 truncate', out && 'text-muted-foreground line-through')}>
                             {item.quantity}× {item.name}
                           </span>
+                          {product?.category && (
+                            <span className={cn('text-[10px] px-1.5 py-0.5 rounded-full font-medium shrink-0', categoryStyle(product.category))}>
+                              {categoryLabel(product.category)}
+                            </span>
+                          )}
                           {out ? (
                             <span className="text-sm md:text-xs text-muted-foreground shrink-0">unavailable</span>
                           ) : (
