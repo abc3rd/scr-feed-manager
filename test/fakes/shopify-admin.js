@@ -75,6 +75,14 @@ export function useFakeShopify({ orders = [], failCapture = null } = {}) {
   };
 
   globalThis.fetch = async (url, init = {}) => {
+    if (String(url).endsWith('/admin/oauth/access_token')) {
+      const form = new URLSearchParams(String(init.body));
+      state.calls.push({ url: String(url), name: 'TokenGrant', variables: Object.fromEntries(form) });
+      if (form.get('grant_type') !== 'client_credentials' || form.get('client_secret') !== 'good-secret') {
+        return new Response(JSON.stringify({ error: 'invalid_client' }), { status: 401 });
+      }
+      return new Response(JSON.stringify({ access_token: 'shpat_minted', expires_in: 86399, scope: 'write_orders' }), { status: 200 });
+    }
     const { query, variables = {} } = JSON.parse(init.body || '{}');
     const name = opName(query);
     state.calls.push({ url: String(url), name, variables, token: init.headers?.['X-Shopify-Access-Token'] });
