@@ -28,6 +28,13 @@ export function customerNumber(shopifyCustomerId: unknown) {
 }
 
 const scanBase = () => (Deno.env.get('SCAN_BASE_URL') || 'https://app.scrfeed.com').replace(/\/+$/, '');
+// When set, receipt QRs go through the QRAPID scan logger first (it saves a
+// timestamped scan, then sends the scanner on to app.scrfeed.com/q/<id>).
+const loggerBase = () => (Deno.env.get('SCAN_LOGGER_BASE') || '').replace(/\/+$/, '');
+const productScanUrl = (id: string, orderNumber: string) => {
+  const o = encodeURIComponent(orderNumber || '');
+  return loggerBase() ? `${loggerBase()}/q/scr/p/${id}?o=${o}` : `${scanBase()}/q/${id}?o=${o}`;
+};
 
 async function line(db: any, item: any, orderNumber: string) {
   const product = item.product_id && !String(item.product_id).startsWith('shopify-variant-')
@@ -37,7 +44,7 @@ async function line(db: any, item: any, orderNumber: string) {
   const variant = item.shopify_variant_id || product?.shopify_variant_id;
   const store = variant ? `${STORE}/variants/${variant}`
     : product?.shopify_handle ? `${STORE}/products/${product.shopify_handle}` : null;
-  const scan_url = product ? `${scanBase()}/q/${product.id}?o=${encodeURIComponent(orderNumber)}` : store;
+  const scan_url = product ? productScanUrl(product.id, orderNumber) : store;
   return {
     name: item.name,
     quantity: item.quantity,
