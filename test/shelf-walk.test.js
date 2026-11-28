@@ -18,11 +18,6 @@ const spotShelf = {
   products: [{ product_id: 'fly1', name: 'Fly spray 32oz', full_qty: 24, low_at: 4 }],
 };
 
-function seed(db) {
-  // The fake only knows a few tables; add the new ones as rows through create.
-  return db;
-}
-
 describe('shelf spot codes are fixed records', () => {
   it('accepts a label code or a scanned label link, and nothing else', () => {
     expect(normalizeCode('fm-hay-1')).toBe('FM-HAY-1');

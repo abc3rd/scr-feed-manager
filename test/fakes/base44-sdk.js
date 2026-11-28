@@ -42,7 +42,7 @@ function makeEntity(rows, name) {
 
 export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
   const tables = {};
-  const names = ['Product', 'Order', 'PickTicket', 'User', 'StarsMember', 'Announcement', 'Reward', 'PaymentCapture'];
+  const names = ['Product', 'Order', 'PickTicket', 'User', 'StarsMember', 'Announcement', 'Reward', 'PaymentCapture', 'ShelfSpot', 'ShelfWalk', 'OrderEvent', 'StockIncoming'];
   const entities = {};
   for (const n of names) {
     tables[n] = new Map();
@@ -56,6 +56,7 @@ export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
   const integrations = { Core: {
     UploadFile: async ({ file }) => ({ file_url: `https://files.test/${file.name}` }),
     SendEmail: async (msg) => { emails.push(msg); return { ok: true }; },
+    InvokeLLM: async () => { throw new Error('Set db.integrations.Core.InvokeLLM in the test'); },
   } };
   const functions = {
     // Like the real SDK (axios): resolves { data } on 2xx, throws with .response otherwise.
@@ -87,5 +88,7 @@ export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
     emails: () => emails,
     rows,
     signIn: (u) => { user = u; tables.User.set(u.id, { ...u }); },
+    entities,
+    integrations,
   };
 }
