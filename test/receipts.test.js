@@ -138,3 +138,37 @@ describe('Shopify orders get a customer number and a receipt link', async () => 
     expect(db.orders()[0].receipt_token).toBe(first.receipt_token);
   });
 });
+
+describe('receipt timestamps and the printed delivery copy', () => {
+  async function seeded(user) {
+    const db = useFakeBase44({ user, products: [hay] });
+    const { createClientFromRequest } = await import('./fakes/base44-sdk.js');
+    const c = createClientFromRequest();
+    const o = await c.entities.Order.create(order({ fulfillment_type: 'delivery' }));
+    await c.entities.PickTicket.create({ order_id: o.id, ticket_number: 'PT-WEB-1002', status: 'done', verified_at: '2026-11-28T18:47:00Z' });
+    await c.entities.PaymentCapture.create({ order_id: o.id, status: 'captured', captured_at: '2026-11-28T18:48:00Z' });
+    return db;
+  }
+
+  it('shows when it was ordered, loaded or picked up, and charged', async () => {
+    await seeded(null);
+    const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDE' }))).json();
+    expect(r.timeline).toEqual([
+      { step: 'ordered', at: '2026-11-28T13:38:06Z' },
+      { step: 'delivered', at: '2026-11-28T18:47:00Z' },
+      { step: 'charged', at: '2026-11-28T18:48:00Z' },
+    ]);
+  });
+
+  it('staff opening the receipt get the delivery address and ticket numbers to print for the truck', async () => {
+    await seeded({ id: 's1', role: 'staff' });
+    const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDE' }))).json();
+    expect(r.staff).toEqual({ delivery_address: '12 Secret Rd', ticket_numbers: ['PT-WEB-1002'] });
+  });
+
+  it('a customer or anyone with the link never gets the staff copy', async () => {
+    await seeded({ id: 'u_x', role: 'customer' });
+    const r = await (await receipt(jsonRequest({ token: 'TOKEN1234567890ABCDE' }))).json();
+    expect(r.staff).toBeUndefined();
+  });
+});
