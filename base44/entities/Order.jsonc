@@ -82,6 +82,7 @@
     },
     "payment_status": {
       "default": "unpaid",
+      "description": "unpaid = card only held (or not paid). paid = held card charged when loaded on the truck.",
       "enum": [
         "unpaid",
         "paid",
@@ -98,9 +99,23 @@
       "default": 0,
       "type": "number"
     },
+    "shopify_order_id": {
+      "description": "Numeric id of the Shopify order that holds this order's card authorization. Set when the card is charged on loading, or by intake.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "shopify_order_name": {
+      "description": "Shopify order name, e.g. #1003.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "status": {
       "default": "pending",
-      "description": "pending = order placed. ticket_generated = pick ticket(s) created. picking = yard worker assigned. partially_fulfilled = some tickets done, others open. completed = ALL tickets done; loyalty points awarded at this transition only.",
+      "description": "pending = order placed. ticket_generated = pick ticket(s) created. picking = yard worker assigned. partially_fulfilled = some tickets done, others open. completed = ALL tickets done (loaded on truck); loyalty points awarded and the held card charged at this transition only.",
       "enum": [
         "pending",
         "ticket_generated",
