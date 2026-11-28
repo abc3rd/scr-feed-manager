@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { useFakeBase44, registerFunction } from './fakes/base44-sdk.js';
+import { useFakeBase44, registerFunction, createClientFromRequest } from './fakes/base44-sdk.js';
 import { useFakeShopify } from './fakes/shopify-admin.js';
 import { jsonRequest } from './helpers.js';
 import intake from '../base44/functions/intake-shopify-order/entry.ts';
@@ -123,10 +123,9 @@ describe('cancel from the ticket', () => {
     const db = useFakeBase44({ products: [knife] });
     live();
     const shopify = useFakeShopify();
-    const o = await db.rows && (await import('./fakes/base44-sdk.js')).createClientFromRequest()
-      .asServiceRole.entities.Order.create({ order_number: 'ORD-TEST', status: 'ticket_generated', items: [], total: 5 });
-    await (await import('./fakes/base44-sdk.js')).createClientFromRequest()
-      .asServiceRole.entities.PickTicket.create({ order_id: o.id, status: 'open', pick_items: [] });
+    const { entities } = createClientFromRequest().asServiceRole;
+    const o = await entities.Order.create({ order_number: 'ORD-TEST', status: 'ticket_generated', items: [], total: 5 });
+    await entities.PickTicket.create({ order_id: o.id, status: 'open', pick_items: [] });
     db.signIn({ id: 'u_staff', role: 'staff' });
 
     const body = await (await cancelOrder(jsonRequest({ order_id: o.id, confirm: true }))).json();
