@@ -6,6 +6,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import OmegaUiCard from '@/components/OmegaUiCard';
 
 const FOUNDING_CAP = 81;
 
@@ -130,6 +131,7 @@ export default function Stars() {
             </Button>
           )}
         </Card>
+        <OmegaUiCard />
       </div>
     </div>
   );
