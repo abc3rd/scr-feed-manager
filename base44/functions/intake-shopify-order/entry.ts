@@ -24,6 +24,7 @@ const customerFields = (o: any) => {
   return id ? { shopify_customer_id: id, customer_number: `SCR-${id.slice(-6).padStart(6, '0')}` } : {};
 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const receiptUrl = (token: unknown) => (token ? `https://app.scrfeed.com/r/${token}` : null);
 
 export default async function (req: Request) {
   try {
@@ -54,7 +55,7 @@ export default async function (req: Request) {
       if (!found.customer_number) Object.assign(patch, customerFields(o));
       if (!found.receipt_token) patch.receipt_token = newReceiptToken();
       if (Object.keys(patch).length) await db.Order.update(found.id, patch);
-      return Response.json({ status: 'linked', order_id: found.id, shopify_order: name });
+      return Response.json({ status: 'linked', order_id: found.id, shopify_order: name, receipt_url: receiptUrl(patch.receipt_token || found.receipt_token) });
     }
 
     if (o.cancelled_at) return Response.json({ status: 'skipped', reason: 'Cancelled' });
@@ -67,7 +68,7 @@ export default async function (req: Request) {
     }
 
     const existing = (await db.Order.filter({ shopify_order_id: shopifyId }, '-created_date', 1))[0];
-    if (existing) return Response.json({ status: 'duplicate', order_id: existing.id });
+    if (existing) return Response.json({ status: 'duplicate', order_id: existing.id, receipt_url: receiptUrl(existing.receipt_token) });
 
     // Match each Shopify line to the synced Product by variant id.
     const items = [];
@@ -128,7 +129,7 @@ export default async function (req: Request) {
       })),
     });
 
-    return Response.json({ status: 'created', order_id: order.id, ticket_number: ticket.ticket_number, shopify_order: name });
+    return Response.json({ status: 'created', order_id: order.id, ticket_number: ticket.ticket_number, shopify_order: name, receipt_url: receiptUrl(order.receipt_token) });
   } catch (error) {
     console.error('intake-shopify-order error:', error);
     return Response.json({ error: (error as Error).message }, { status: 500 });

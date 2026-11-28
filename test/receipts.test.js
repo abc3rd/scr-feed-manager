@@ -39,8 +39,8 @@ describe('order-receipt', () => {
     expect(r).toMatchObject({ order_number: 'WEB-1002', customer_number: 'SCR-123456', customer_name: 'Angela M Lanier', total: 157.5 });
     expect(r.lines).toHaveLength(1);
     expect(r.lines[0]).toMatchObject({ name: 'Floralta round bale', quantity: 2, unit_price: 78.75, line_total: 157.5 });
-    expect(r.lines[0].scan_url).toBe('https://app.scrfeed.com/q/p_hay?o=WEB-1002');
-    expect(r.lines[0].qr_image).toContain('https://app.scrfeed.com/q/p_hay?o=WEB-1002');
+    expect(r.lines[0].scan_url).toBe('https://savings.syncloudconnect.info/q/scr/p/p_hay?o=WEB-1002');
+    expect(r.lines[0].qr_image).toContain('https://savings.syncloudconnect.info/q/scr/p/p_hay?o=WEB-1002');
     expect(r.lines[0].shop_url).toBe('https://scrfeed.com/variants/111');
     expect(r.reorder_url).toBe('https://scrfeed.com/cart/111:2');
   });
@@ -119,9 +119,10 @@ describe('Shopify orders get a customer number and a receipt link', async () => 
     ...over,
   });
 
-  it('a web order carries the customer number and a receipt token', async () => {
+  it('a web order carries the customer number and a receipt token, and returns the receipt link', async () => {
     const db = useFakeBase44({ products: [hay] });
-    await post(webOrder());
+    const body = await (await post(webOrder())).json();
+    expect(body.receipt_url).toBe(`https://app.scrfeed.com/r/${db.orders()[0].receipt_token}`);
     expect(db.orders()[0]).toMatchObject({ customer_number: 'SCR-123456', shopify_customer_id: '8823456123456' });
     expect(db.orders()[0].receipt_token).toMatch(/^[A-Z0-9]{20}$/);
   });
@@ -131,8 +132,9 @@ describe('Shopify orders get a customer number and a receipt link', async () => 
     const { createClientFromRequest } = await import('./fakes/base44-sdk.js');
     await createClientFromRequest().entities.Order.create(order({ order_number: 'ORD-ABC12345', receipt_token: null, customer_number: null }));
     const shop = webOrder({ note_attributes: [{ name: 'SCR order', value: 'ORD-ABC12345' }] });
-    await post(shop);
+    const linked = await (await post(shop)).json();
     const first = db.orders()[0];
+    expect(linked.receipt_url).toBe(`https://app.scrfeed.com/r/${first.receipt_token}`);
     expect(first.customer_number).toBe('SCR-123456');
     expect(first.receipt_token).toMatch(/^[A-Z0-9]{20}$/);
     await post(shop);
