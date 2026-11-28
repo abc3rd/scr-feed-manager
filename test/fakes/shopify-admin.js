@@ -66,6 +66,15 @@ export function useFakeShopify({ orders = [], failCapture = null } = {}) {
       o.captured = amount;
       return { orderCapture: { userErrors: [], transaction: { id: `${o.id}/capture`, status: 'SUCCESS', amountSet: money(amount) } } };
     },
+    CancelOrder: ({ orderId, restock }) => {
+      const o = state.orders.get(orderId);
+      if (!o) return { orderCancel: { orderCancelUserErrors: [{ message: 'Order not found' }], job: null } };
+      if (o.captured > 0) return { orderCancel: { orderCancelUserErrors: [{ message: 'Order is paid' }], job: null } };
+      o.cancelled = true;
+      o.authorized = 0;
+      if (restock) for (const l of o.lines) state.restocked.push({ variant: l.variant, quantity: l.qty });
+      return { orderCancel: { orderCancelUserErrors: [], job: { id: 'gid://shopify/Job/1' } } };
+    },
     Fulfill: ({ fulfillment }) => {
       const foId = fulfillment.lineItemsByFulfillmentOrder[0].fulfillmentOrderId;
       const o = state.orders.get(foId.replace(/\/fo$/, ''));
@@ -94,7 +103,7 @@ export function useFakeShopify({ orders = [], failCapture = null } = {}) {
   return {
     order: (id) => state.orders.get(id),
     calls: () => state.calls,
-    writes: () => state.calls.filter((c) => ['BeginEdit', 'SetQuantity', 'CommitEdit', 'Capture', 'Fulfill'].includes(c.name)),
+    writes: () => state.calls.filter((c) => ['BeginEdit', 'SetQuantity', 'CommitEdit', 'Capture', 'Fulfill', 'CancelOrder'].includes(c.name)),
     restocked: () => state.restocked,
   };
 }
