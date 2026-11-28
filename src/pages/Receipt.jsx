@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Loader2, AlertCircle, Printer, ShoppingCart } from 'lucide-react';
 import { lastFour } from '@/lib/orderTag';
+import OmegaUiCard from '@/components/OmegaUiCard';
 
 const money = (n) => `$${Number(n || 0).toFixed(2)}`;
 const STEP_LABEL = { ordered: 'Ordered', picked_up: 'Picked up', delivered: 'Loaded for delivery', charged: 'Card charged' };
@@ -95,6 +96,8 @@ export default function Receipt() {
         <Button variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4 mr-1" /> Print</Button>
         <Button variant="outline" asChild><a href="https://scrfeed.com/account">Your account and past orders</a></Button>
       </div>
+
+      <OmegaUiCard />
     </div>
   );
 }
