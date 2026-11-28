@@ -54,10 +54,10 @@ export default function FulfillmentDetail() {
     },
     onSuccess: (data) => {
       toast({
-        title: 'Loaded on truck',
+        title: 'Handed over',
         description:
           data.order_status === 'completed'
-            ? 'Order loaded. The card is charged for what went on the truck.'
+            ? 'Order picked up or loaded. The card is charged for what left the yard.'
             : `Order ${data.order_status}. ${data.open_tickets_remaining} ticket(s) remaining.`,
       });
       navigate('/fulfillment');
@@ -110,7 +110,7 @@ export default function FulfillmentDetail() {
       <div>
         <h1 className="font-heading font-bold text-xl">{ticket.ticket_number}</h1>
         <p className="text-sm text-muted-foreground">
-          Enter what actually goes on the truck. The customer's card is charged only for what is loaded.
+          Enter what the customer picks up or what goes on the truck. Their card is charged only for what leaves the yard.
         </p>
       </div>
 
@@ -154,7 +154,7 @@ export default function FulfillmentDetail() {
         {submitting ? (
           <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving…</>
         ) : (
-          <><Truck className="h-4 w-4 mr-2" /> Loaded on truck</>
+          <><Truck className="h-4 w-4 mr-2" /> Picked up / Loaded</>
         )}
       </Button>
     </div>
