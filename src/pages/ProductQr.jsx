@@ -39,7 +39,6 @@ export default function ProductQr() {
       })
       .catch(() => !cancelled && setError('This code is not linked to a product.'));
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, isAuthenticated, isLoadingAuth]);
 
   if (!error) {
