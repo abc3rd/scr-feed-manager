@@ -39,3 +39,14 @@ _Avoid_: SKU code, shelf code
 **Hay Announcement**:
 A staff alert pushed to Customers when fresh inventory such as hay arrives at the dock.
 _Avoid_: notification, promo
+
+**Receipt**:
+The cloud copy of an Order the Customer keeps at /r/<token>: order number, customer number, and each line's product, price and Product QR, so a line can be scanned later to reorder or share that product.
+_Avoid_: invoice, bill
+
+**Customer Number**:
+SCR- plus the last six digits of the Customer's Shopify customer id; shown on tickets and Receipts.
+_Avoid_: account number, member id
+
+**Order Tag**:
+How an Order is named on a ticket: the Customer's name plus the last four of the order number ("Angela M Lanier · ••••1002").
