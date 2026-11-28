@@ -38,7 +38,9 @@ export default async function (req: Request) {
         return Response.json({ ok: false, step: 'token', http: t.status, shopify_said: raw.slice(0, 300),
           client_id_start: id.slice(0, 8), client_id_length: id.length, client_id_had_spaces: rawId !== id,
           secret_length: env('SHOPIFY_CLIENT_SECRET').length, secret_had_spaces: rawSecret !== rawSecret.trim(),
-          secret_starts_shpss: env('SHOPIFY_CLIENT_SECRET').startsWith('shpss_') });
+          secret_starts_shpss: env('SHOPIFY_CLIENT_SECRET').startsWith('shpss_'),
+          secret_same_as_client_id: env('SHOPIFY_CLIENT_SECRET') === id,
+          secret_is_hex: /^[0-9a-f]+$/i.test(env('SHOPIFY_CLIENT_SECRET')) });
       }
       token = tj.access_token;
     }
