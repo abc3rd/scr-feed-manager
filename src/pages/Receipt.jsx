@@ -8,6 +8,7 @@ import { Loader2, AlertCircle, Printer, ShoppingCart } from 'lucide-react';
 import { lastFour } from '@/lib/orderTag';
 
 const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+const STEP_LABEL = { ordered: 'Ordered', picked_up: 'Picked up', delivered: 'Loaded for delivery', charged: 'Card charged' };
 
 // Receipt: the cloud copy of an Order. Each line carries its Product QR, so the
 // Customer can scan it later ("I don't know the name, but scan this") to
@@ -34,7 +35,7 @@ export default function Receipt() {
 
   const when = r.ordered_at ? new Date(r.ordered_at).toLocaleString() : '';
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 print:py-0">
+    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4 print:py-0 print:text-black print:bg-white">
       <header className="space-y-1">
         <p className="text-sm text-muted-foreground">Sweet Cypress Ranch · Receipt</p>
         <h1 className="font-heading font-bold text-2xl">Order {r.shopify_order_name || r.order_number}</h1>
@@ -43,6 +44,22 @@ export default function Receipt() {
           {when}{r.order_number ? ` · Ref ${r.order_number}` : ''} · {r.fulfillment_type === 'delivery' ? 'Delivery' : 'Pickup'} · {r.payment_status === 'paid' ? 'Paid' : 'Not charged yet'}
         </p>
       </header>
+
+      {r.staff && (
+        <Card className="p-3 text-sm space-y-1 border-dashed">
+          <p className="font-medium">Yard copy · {r.staff.ticket_numbers.join(', ') || 'no ticket'}</p>
+          {r.fulfillment_type === 'delivery' && <p>Deliver to: {r.staff.delivery_address || 'address not on the order'}</p>}
+          <p className="text-muted-foreground print:hidden">Only staff see this box. Customers see the receipt without it.</p>
+        </Card>
+      )}
+
+      {r.timeline?.length > 0 && (
+        <ol className="text-sm space-y-0.5">
+          {r.timeline.map((t) => (
+            <li key={t.step}><span className="font-medium">{STEP_LABEL[t.step] || t.step}:</span> {new Date(t.at).toLocaleString()}</li>
+          ))}
+        </ol>
+      )}
 
       <p className="text-sm">Scan any code below to order that item again, or share it with a friend.</p>
 

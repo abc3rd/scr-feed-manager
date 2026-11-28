@@ -137,6 +137,12 @@ export default function FulfillmentDetail() {
             {order.shopify_order_name ? ` · ${order.shopify_order_name}` : ''} · {money(order.total)}
           </p>
         )}
+        {order && (
+          <button type="button" className="text-sm underline min-h-11" onClick={async () => {
+            const { data } = await base44.functions.invoke('order-receipt', { order_id: order.id });
+            if (data?.receipt_path) window.open(data.receipt_path, '_blank');
+          }}>Open receipt to print</button>
+        )}
         <p className="text-sm text-muted-foreground">
           Enter what the customer picks up or what goes on the truck. Their card is charged only for what leaves the yard.
         </p>
