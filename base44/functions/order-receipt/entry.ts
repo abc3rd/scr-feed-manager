@@ -1,0 +1,101 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import QRCode from 'npm:qrcode@1.5.4';
+
+// Receipt: the cloud copy of an Order that the Customer keeps. It shows the
+// order number, the customer number and, for every line, the product, its
+// price and its Product QR. Scanning a line's QR on an old receipt opens that
+// exact product again, to reorder it or to share it with a friend.
+//
+// Open by { token } (the unguessable part of the receipt link, no sign-in), or
+// by { order_id } when signed in as staff/admin/owner or as the order's own
+// Customer; that also issues the token if the order has none yet.
+//
+// A receipt never carries the delivery address, email or internal ids.
+
+const STORE = 'https://scrfeed.com';
+const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no 0/O, 1/I/L: easy to read out
+const STAFF = ['staff', 'admin', 'owner'];
+
+export function newReceiptToken(random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))) {
+  return Array.from(random(20), (b) => ALPHABET[b % ALPHABET.length]).join('');
+}
+
+// Customer number: "SCR-" + last six digits of the Shopify customer id, the
+// one customer record every order shares (Shopify takes every payment).
+export function customerNumber(shopifyCustomerId: unknown) {
+  const digits = String(shopifyCustomerId ?? '').replace(/\D/g, '');
+  return digits ? `SCR-${digits.slice(-6).padStart(6, '0')}` : null;
+}
+
+const scanBase = () => (Deno.env.get('SCAN_BASE_URL') || 'https://app.scrfeed.com').replace(/\/+$/, '');
+
+async function line(db: any, item: any, orderNumber: string) {
+  const product = item.product_id && !String(item.product_id).startsWith('shopify-variant-')
+    ? await db.Product.get(item.product_id).catch(() => null)
+    : null;
+  const search = `${STORE}/search?q=${encodeURIComponent(item.name || '')}`;
+  const scan_url = product
+    ? `${scanBase()}/q/${product.id}?o=${encodeURIComponent(orderNumber)}`
+    : search;
+  return {
+    name: item.name,
+    quantity: item.quantity,
+    unit_of_measure: item.unit_of_measure || product?.unit_of_measure || 'each',
+    unit_price: item.unit_price,
+    line_total: item.line_total,
+    image_url: product?.image_url || null,
+    shop_url: product?.shopify_handle ? `${STORE}/products/${product.shopify_handle}` : search,
+    scan_url,
+    qr_image: await QRCode.toDataURL(scan_url, { width: 240, margin: 1, errorCorrectionLevel: 'M' }),
+  };
+}
+
+async function toReceipt(db: any, o: any) {
+  const lines = [];
+  for (const item of o.items || []) lines.push(await line(db, item, o.order_number));
+  const variants = (o.items || []).map((i: any) => (i.shopify_variant_id ? `${i.shopify_variant_id}:${i.quantity}` : null));
+  return {
+    order_number: o.order_number,
+    shopify_order_name: o.shopify_order_name || null,
+    ordered_at: o.ordered_at || o.created_date || null,
+    status: o.status,
+    payment_status: o.payment_status,
+    fulfillment_type: o.fulfillment_type,
+    customer_name: o.customer_name || null,
+    customer_number: o.customer_number || null,
+    lines,
+    subtotal: o.subtotal ?? null,
+    discount_amount: o.discount_amount ?? 0,
+    total: o.total,
+    reorder_url: variants.length && variants.every(Boolean) ? `${STORE}/cart/${variants.join(',')}` : null,
+    receipt_path: o.receipt_token ? `/r/${o.receipt_token}` : null,
+  };
+}
+
+export default async function (req: Request) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const db = base44.asServiceRole.entities;
+    const body: any = await req.json().catch(() => ({}));
+
+    if (body.token !== undefined) {
+      const token = String(body.token || '').toUpperCase();
+      if (!/^[A-Z0-9]{20}$/.test(token)) return Response.json({ error: 'Receipt link is not valid' }, { status: 400 });
+      const o = (await db.Order.filter({ receipt_token: token }, '-created_date', 1))[0];
+      if (!o) return Response.json({ error: 'Receipt not found' }, { status: 404 });
+      return Response.json(await toReceipt(db, o));
+    }
+
+    if (!body.order_id) return Response.json({ error: 'token or order_id is required' }, { status: 400 });
+    const user = await base44.auth.me().catch(() => null);
+    if (!user) return Response.json({ error: 'Sign in to open this receipt' }, { status: 401 });
+    let o = await db.Order.get(String(body.order_id)).catch(() => null);
+    const allowed = o && (STAFF.includes(user.role) || (o.user_id && o.user_id === user.id));
+    if (!allowed) return Response.json({ error: 'Receipt not found' }, { status: 404 });
+    if (!o.receipt_token) o = await db.Order.update(o.id, { receipt_token: newReceiptToken() });
+    return Response.json(await toReceipt(db, o));
+  } catch (error) {
+    console.error('order-receipt error:', error);
+    return Response.json({ error: (error as Error).message }, { status: 500 });
+  }
+}
