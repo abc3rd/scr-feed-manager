@@ -30,7 +30,7 @@ export function customerNumber(shopifyCustomerId: unknown) {
 const scanBase = () => (Deno.env.get('SCAN_BASE_URL') || 'https://app.scrfeed.com').replace(/\/+$/, '');
 // Receipt QRs go through the QRAPID savings tracker first: it saves a
 // timestamped scan, then sends the scanner on to app.scrfeed.com/q/<id>.
-// SCAN_LOGGER_BASE=off sends them straight to the app instead.
+// Setting SCAN_LOGGER_BASE=off sends them straight to the app instead.
 const loggerBase = () => {
   const v = (Deno.env.get('SCAN_LOGGER_BASE') || 'https://savings.syncloudconnect.info').replace(/\/+$/, '');
   return v === 'off' ? '' : v;
