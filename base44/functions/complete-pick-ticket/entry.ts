@@ -6,7 +6,7 @@ export default async function(req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'admin' && user.role !== 'staff') {
+    if (!['admin', 'staff', 'owner'].includes(user.role)) {
       return Response.json({ error: 'Only staff can complete pick tickets' }, { status: 403 });
     }
 
@@ -130,8 +130,22 @@ export default async function(req) {
       });
     }
 
+    // STEP 5 — Picked up / Loaded: charge the held card for what left the yard,
+    // in the same tap, so the Yard Worker sees whether the card went through.
+    // capture-loaded-order is idempotent and logs every attempt.
+    let charge = null;
+    if (orderStatus === 'completed' && order && (order.checkout_channel === 'shopify' || order.shopify_order_id)) {
+      try {
+        const res = await base44.functions.invoke('capture-loaded-order', { order_id: ticket.order_id });
+        charge = res.data;
+      } catch (e: any) {
+        charge = e?.response?.data || { status: 'failed', error: e?.message || 'Charge step did not run' };
+      }
+    }
+
     return Response.json({
       success: true,
+      charge,
       ticket_number: ticket.ticket_number,
       order_id: ticket.order_id,
       order_status: orderStatus,
