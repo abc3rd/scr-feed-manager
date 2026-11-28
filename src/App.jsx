@@ -32,6 +32,19 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Mfa = lazy(() => import('./pages/Mfa'));
 const OAuthConsent = lazy(() => import('./pages/OAuthConsent'));
+const Stars = lazy(() => import('./pages/Stars'));
+const OwnerHome = lazy(() => import('./pages/OwnerHome'));
+const News = lazy(() => import('./pages/News'));
+const TalkToCowboy = lazy(() => import('./pages/TalkToCowboy'));
+const TodayList = lazy(() => import('./pages/TodayList'));
+const HayAlert = lazy(() => import('./pages/HayAlert'));
+const Customers = lazy(() => import('./pages/Customers'));
+const StaffManage = lazy(() => import('./pages/StaffManage'));
+const OwnerList = lazy(() => import('./pages/OwnerList'));
+const Approvals = lazy(() => import('./pages/Approvals'));
+const Loans = lazy(() => import('./pages/Loans'));
+const PadArchive = lazy(() => import('./pages/PadArchive'));
+import RoleRoute from './components/RoleRoute';
 
 const PageLoader = () => (
   <div className="fixed inset-0 flex items-center justify-center">
@@ -80,10 +93,22 @@ const AnimatedRoutes = () => {
               <Route path="/order-success" element={<OrderSuccess />} />
               <Route path="/orders" element={<Orders />} />
               <Route path="/orders/:id" element={<OrderDetail />} />
-              <Route path="/fulfillment" element={<Fulfillment />} />
-              <Route path="/fulfillment/:ticketId" element={<FulfillmentDetail />} />
-              <Route path="/sales" element={<Sales />} />
-              <Route path="/count" element={<Count />} />
+              <Route path="/stars" element={<RoleRoute allow={['customer','admin','owner']}><Stars /></RoleRoute>} />
+              <Route path="/news" element={<RoleRoute allow={['customer','admin','owner']}><News /></RoleRoute>} />
+              <Route path="/talk" element={<TalkToCowboy />} />
+              <Route path="/fulfillment" element={<RoleRoute allow={['staff','admin','owner']}><Fulfillment /></RoleRoute>} />
+              <Route path="/fulfillment/:ticketId" element={<RoleRoute allow={['staff','admin','owner']}><FulfillmentDetail /></RoleRoute>} />
+              <Route path="/sales" element={<RoleRoute allow={['staff','admin','owner']}><Sales /></RoleRoute>} />
+              <Route path="/count" element={<RoleRoute allow={['staff','admin','owner']}><Count /></RoleRoute>} />
+              <Route path="/today" element={<RoleRoute allow={['staff','admin','owner']}><TodayList /></RoleRoute>} />
+              <Route path="/hay-alert" element={<RoleRoute allow={['staff','admin','owner']}><HayAlert /></RoleRoute>} />
+              <Route path="/customers" element={<RoleRoute allow={['admin','owner']}><Customers /></RoleRoute>} />
+              <Route path="/staff-manage" element={<RoleRoute allow={['admin','owner']}><StaffManage /></RoleRoute>} />
+              <Route path="/owner" element={<RoleRoute allow={['owner']}><OwnerHome /></RoleRoute>} />
+              <Route path="/owner-list" element={<RoleRoute allow={['owner']}><OwnerList /></RoleRoute>} />
+              <Route path="/approvals" element={<RoleRoute allow={['owner']}><Approvals /></RoleRoute>} />
+              <Route path="/loans" element={<RoleRoute allow={['owner']}><Loans /></RoleRoute>} />
+              <Route path="/pad-archive" element={<RoleRoute allow={['owner']}><PadArchive /></RoleRoute>} />
             </Route>
             <Route path="*" element={<PageNotFound />} />
           </Routes>

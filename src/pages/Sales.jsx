@@ -18,7 +18,7 @@ function startOfWeek(d) {
 
 export default function Sales() {
   const { user } = useAuth();
-  const isStaff = user && (user.role === 'admin' || user.role === 'staff');
+  const isStaff = user && (user.role === 'admin' || user.role === 'staff' || user.role === 'owner');
 
   const query = useQuery({
     queryKey: ['sales', 'orders-products'],

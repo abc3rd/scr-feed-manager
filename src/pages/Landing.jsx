@@ -1,6 +1,7 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import { homePathFor } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Image } from '@/components/ui/image';
@@ -56,7 +57,10 @@ const MEMBERSHIPS = [
 ];
 
 export default function Landing() {
-  const { isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
+  if (isAuthenticated && user) {
+    return <Navigate to={homePathFor(user)} replace />;
+  }
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}

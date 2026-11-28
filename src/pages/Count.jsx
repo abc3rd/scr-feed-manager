@@ -119,7 +119,7 @@ function Scanner({ onCode, onClose }) {
 
 export default function Count() {
   const { user, isAuthenticated } = useAuth();
-  const isStaff = user && (user.role === 'admin' || user.role === 'staff');
+  const isStaff = user && (user.role === 'admin' || user.role === 'staff' || user.role === 'owner');
   const [lines, setLines] = useState(readDraft);
   const [scanning, setScanning] = useState(false);
   const [current, setCurrent] = useState(null);

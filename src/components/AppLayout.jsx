@@ -5,6 +5,7 @@ import { useCart } from '@/lib/CartContext';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/utils';
 import { availableQty } from '@/lib/stock';
+import { navForRole, homePathFor } from '@/lib/roles';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -21,8 +22,6 @@ export default function AppLayout() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [quickReordering, setQuickReordering] = useState(false);
-  const isStaff = user && (user.role === 'admin' || user.role === 'staff');
-
   // Recent orders shown inside the account dialog (lazy: only fetches when opened).
   const recentOrdersQuery = useQuery({
     queryKey: ['recent-orders', user?.id],
@@ -49,7 +48,7 @@ export default function AppLayout() {
     } else {
       const fallback = location.pathname.startsWith('/orders') ? '/orders'
         : location.pathname.startsWith('/fulfillment') ? '/fulfillment'
-        : '/shop';
+        : homePathFor(user);
       navigate(fallback);
     }
   };
@@ -105,16 +104,7 @@ export default function AppLayout() {
     }
   };
 
-  const navItems = [
-    { to: '/shop', label: 'Shop', icon: ShoppingBag, exact: true },
-    { to: '/cart', label: 'Cart', icon: ShoppingCart, badge: count },
-    { to: '/orders', label: 'Orders', icon: Package },
-  ];
-  if (isStaff) {
-    navItems.push({ to: '/fulfillment', label: 'Fulfill', icon: ClipboardCheck });
-    navItems.push({ to: '/count', label: 'Count', icon: ScanLine });
-    navItems.push({ to: '/sales', label: 'Sales', icon: BarChart3 });
-  }
+  const navItems = navForRole(user?.role);
 
   const isActive = (item) =>
     item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to);

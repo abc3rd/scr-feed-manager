@@ -61,6 +61,11 @@
         },
         {
           "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
             "role": "staff"
           }
         }
@@ -71,6 +76,11 @@
         {
           "user_condition": {
             "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
           }
         },
         {
@@ -89,6 +99,11 @@
         },
         {
           "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
             "role": "staff"
           }
         }
@@ -99,6 +114,11 @@
         {
           "user_condition": {
             "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
           }
         },
         {

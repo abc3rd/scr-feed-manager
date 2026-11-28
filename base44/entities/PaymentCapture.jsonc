@@ -1,0 +1,220 @@
+{
+  "description": "Log of charging an Order's held card when it is loaded on the truck. One record per Order.",
+  "name": "PaymentCapture",
+  "properties": {
+    "attempts": {
+      "default": 1,
+      "type": "number"
+    },
+    "authorized_amount": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "capture_transaction_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "captured_amount": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "captured_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fulfill_error": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lines": {
+      "items": {
+        "properties": {
+          "loaded": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ordered": {
+            "type": "number"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "variant": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "loaded_subtotal": {
+      "description": "Loaded units x unit price, before tax.",
+      "type": "number"
+    },
+    "mode": {
+      "enum": [
+        "off",
+        "live"
+      ],
+      "type": "string"
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "order_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "shopify_order_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "shopify_order_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "description": "dry_run = capture switched off, nothing charged. captured = card charged once. failed = not charged; staff must act.",
+      "enum": [
+        "dry_run",
+        "in_progress",
+        "captured",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "step": {
+      "description": "Last step reached, or the step that failed.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "test_order": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "updated_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "would_capture": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "order_id",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    }
+  },
+  "type": "object"
+}

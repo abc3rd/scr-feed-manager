@@ -5,11 +5,55 @@
     "role": {
       "type": "string",
       "enum": [
-        "admin",
+        "customer",
         "staff",
-        "customer"
+        "admin",
+        "owner"
       ],
-      "default": "customer"
+      "default": "customer",
+      "description": "Access level. customer (default), staff, admin (office), owner (full). Set only by an admin/owner through the Staff management screen (manage-staff backend function). Self-elevation is blocked by the field lock below.",
+      "rls": {
+        "update": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "owner"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "location": {
+      "type": "string",
+      "enum": [
+        "homestead",
+        "labelle",
+        "fort_myers",
+        "both"
+      ],
+      "description": "Staff work location. homestead = Location 0, labelle = Location 1, fort_myers = Location 2, both = all locations. Set only by admin/owner.",
+      "rls": {
+        "update": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "owner"
+              }
+            }
+          ]
+        }
+      }
     },
     "loyalty_points": {
       "type": "number",
@@ -22,7 +66,23 @@
         "paid"
       ],
       "default": "free",
-      "description": "Stars Club membership. Paid Members get perks such as priority delivery. Stars never discount a sale (ADR 0001, syncloudconnect-main)."
+      "description": "Stars Club membership. Paid Members get perks such as priority delivery. Stars never discount a sale (ADR 0001, syncloudconnect-main).",
+      "rls": {
+        "update": {
+          "$or": [
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            },
+            {
+              "user_condition": {
+                "role": "owner"
+              }
+            }
+          ]
+        }
+      }
     },
     "loyalty_tier": {
       "description": "Deprecated: tiers were removed (ADR 0001). Kept only so existing records stay readable; no longer written.",

@@ -11,7 +11,7 @@ import PullToRefresh from '@/components/PullToRefresh';
 export default function Fulfillment() {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const isStaff = user && (user.role === 'admin' || user.role === 'staff');
+  const isStaff = user && (user.role === 'admin' || user.role === 'staff' || user.role === 'owner');
 
   const ticketsQuery = useQuery({
     queryKey: ['pick-tickets', 'open'],
