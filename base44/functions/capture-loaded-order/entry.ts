@@ -14,8 +14,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // Every run is logged in PaymentCapture, one record per Order. A failure is
 // logged and emailed to admins and never retried automatically.
 //
-// Switched OFF unless SHOPIFY_CAPTURE_ENABLED is "on" AND SHOPIFY_ADMIN_TOKEN
-// is set. While off it only logs what it would charge (a dry run) and makes
+// Switched OFF unless SHOPIFY_CAPTURE_ENABLED is "on" AND Shopify access is
+// set (see hasShopifyAccess). While off it only logs what it would charge (a dry run) and makes
 // no Shopify writes.
 
 const API_VERSION = '2025-07';
@@ -29,10 +29,31 @@ class ShopifyError extends Error {
   constructor(public step: string, message: string) { super(message); }
 }
 
+// Shopify access: either a fixed Admin API token (SHOPIFY_ADMIN_TOKEN), or a
+// Dev Dashboard app's SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET, exchanged for
+// a 24-hour token with the client credentials grant.
+export const hasShopifyAccess = () =>
+  !!env('SHOPIFY_ADMIN_TOKEN') || (!!env('SHOPIFY_CLIENT_ID') && !!env('SHOPIFY_CLIENT_SECRET'));
+
+let minted: { token: string; expiresAt: number } | null = null;
+async function accessToken() {
+  if (env('SHOPIFY_ADMIN_TOKEN')) return env('SHOPIFY_ADMIN_TOKEN');
+  if (minted && minted.expiresAt > Date.now() + 60000) return minted.token;
+  const res = await fetch(`https://${shopDomain()}/admin/oauth/access_token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: env('SHOPIFY_CLIENT_ID'), client_secret: env('SHOPIFY_CLIENT_SECRET') }),
+  });
+  const json: any = await res.json().catch(() => ({}));
+  if (!res.ok || !json.access_token) throw new ShopifyError('shopify_sign_in', `Shopify refused the app key (HTTP ${res.status})`);
+  minted = { token: json.access_token, expiresAt: Date.now() + Number(json.expires_in || 3600) * 1000 };
+  return minted.token;
+}
+
 async function shopify(step: string, query: string, variables: Record<string, unknown>) {
   const res = await fetch(`https://${shopDomain()}/admin/api/${API_VERSION}/graphql.json`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': env('SHOPIFY_ADMIN_TOKEN') },
+    headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': await accessToken() },
     body: JSON.stringify({ query, variables }),
   });
   const json: any = await res.json().catch(() => ({}));
@@ -142,7 +163,7 @@ export default async function (req: Request) {
     const lines = loadedLines(order, tickets);
     const subtotal = loadedSubtotal(lines);
     const short = lines.filter((l) => l.loaded < l.ordered);
-    const live = env('SHOPIFY_CAPTURE_ENABLED') === 'on' && !!env('SHOPIFY_ADMIN_TOKEN');
+    const live = env('SHOPIFY_CAPTURE_ENABLED') === 'on' && hasShopifyAccess();
 
     const base = {
       order_id: orderId,
@@ -170,7 +191,7 @@ export default async function (req: Request) {
       }
     };
 
-    if (!live && !env('SHOPIFY_ADMIN_TOKEN')) {
+    if (!live && !hasShopifyAccess()) {
       await log({ status: 'dry_run', mode: 'off', would_capture: subtotal, note: 'Capture is switched off and no Shopify token is set; amount is before tax.' });
       return Response.json({ status: 'dry_run', would_capture: subtotal, short_lines: short.length, shopify_order: null });
     }
