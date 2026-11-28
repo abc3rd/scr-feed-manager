@@ -30,10 +30,13 @@ export default function ConfirmAction({ label, title, description, confirmLabel,
   );
 }
 
-export const orderDate = (o) => (o?.created_date
-  ? new Date(o.created_date.endsWith('Z') ? o.created_date : `${o.created_date}Z`).toLocaleString('en-US', {
-    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-  })
-  : '');
+// When the customer placed the order: Shopify's time for web orders, else when
+// the app created it. Base44 timestamps come without a zone and are UTC.
+export const orderDate = (o) => {
+  const raw = o?.ordered_at || o?.created_date;
+  if (!raw) return '';
+  const iso = /Z|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw}Z`;
+  return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+};
 
 export const money = (n) => `$${Number(n || 0).toFixed(2)}`;
