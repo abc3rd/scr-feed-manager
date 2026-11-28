@@ -36,6 +36,27 @@
         "null"
       ]
     },
+    "customer_number": {
+      "description": "Customer number shown on tickets and receipts: SCR- plus the last six digits of the Shopify customer id.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "shopify_customer_id": {
+      "description": "Numeric id of the Shopify customer who placed the order.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "receipt_token": {
+      "description": "Unguessable part of the cloud receipt link /r/<token>. Set when the Shopify order arrives.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "delivery_address": {
       "description": "Required when fulfillment_type is delivery.",
       "type": [
