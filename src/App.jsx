@@ -40,6 +40,7 @@ const TodayList = lazy(() => import('./pages/TodayList'));
 const HayAlert = lazy(() => import('./pages/HayAlert'));
 const Customers = lazy(() => import('./pages/Customers'));
 const StaffManage = lazy(() => import('./pages/StaffManage'));
+const Inventory = lazy(() => import('./pages/Inventory'));
 const OwnerList = lazy(() => import('./pages/OwnerList'));
 const Approvals = lazy(() => import('./pages/Approvals'));
 const Loans = lazy(() => import('./pages/Loans'));
@@ -100,6 +101,7 @@ const AnimatedRoutes = () => {
               <Route path="/fulfillment/:ticketId" element={<RoleRoute allow={['staff','admin','owner']}><FulfillmentDetail /></RoleRoute>} />
               <Route path="/sales" element={<RoleRoute allow={['staff','admin','owner']}><Sales /></RoleRoute>} />
               <Route path="/count" element={<RoleRoute allow={['staff','admin','owner']}><Count /></RoleRoute>} />
+              <Route path="/inventory" element={<RoleRoute allow={['staff','admin','owner']}><Inventory /></RoleRoute>} />
               <Route path="/today" element={<RoleRoute allow={['staff','admin','owner']}><TodayList /></RoleRoute>} />
               <Route path="/hay-alert" element={<RoleRoute allow={['staff','admin','owner']}><HayAlert /></RoleRoute>} />
               <Route path="/customers" element={<RoleRoute allow={['admin','owner']}><Customers /></RoleRoute>} />

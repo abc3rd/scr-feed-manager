@@ -1,7 +1,7 @@
 import {
   ShoppingBag, Package, Star, Newspaper, MessageCircle,
   ClipboardCheck, ScanLine, Bell, List as ListIcon,
-  Users, UserCog, CheckSquare, DollarSign, Archive,
+  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -32,13 +32,18 @@ export const isOwnerRole = (u) => !!u && u.role === ROLES.OWNER;
 export const seesAllLocations = (u) =>
   !!u && (isAdminRole(u) || u.location === 'both');
 
-export const ticketMatchesLocation = (ticket, u) => {
+// Matches any record (ticket, product, …) that carries a `location` field
+// against the user's assigned store. Unassigned records (null) are shown to
+// everyone so legacy data is never hidden.
+export const matchesLocation = (item, u) => {
   if (!u) return false;
   if (seesAllLocations(u)) return true;
   const loc = u.location;
   if (!loc) return true;
-  return !ticket?.location || ticket.location === loc;
+  return !item?.location || item.location === loc;
 };
+
+export const ticketMatchesLocation = (ticket, u) => matchesLocation(ticket, u);
 
 export const homePathFor = (u) => {
   if (!u) return '/login';
@@ -61,6 +66,7 @@ export const navForRole = (role) => {
     case ROLES.STAFF:
       return [
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
+        { to: '/inventory', label: 'Stock', icon: Boxes },
         { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/hay-alert', label: 'Hay', icon: Bell },
         { to: '/today', label: 'Today', icon: ListIcon },
@@ -69,6 +75,7 @@ export const navForRole = (role) => {
     case ROLES.ADMIN:
       return [
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
+        { to: '/inventory', label: 'Stock', icon: Boxes },
         { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/hay-alert', label: 'Hay', icon: Bell },
         { to: '/today', label: 'Today', icon: ListIcon },

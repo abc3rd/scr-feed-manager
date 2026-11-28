@@ -1,0 +1,160 @@
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Boxes, Search, MapPin, AlertTriangle } from 'lucide-react';
+import { LOCATION_LABELS, matchesLocation, seesAllLocations } from '@/lib/roles';
+import { cn } from '@/lib/utils';
+
+const CATEGORIES = ['hay', 'feed', 'grain', 'supplements', 'bedding', 'equipment', 'other'];
+
+export default function Inventory() {
+  const { user } = useAuth();
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('all');
+
+  const productsQuery = useQuery({
+    queryKey: ['inventory-products'],
+    queryFn: async () => {
+      const all = await base44.entities.Product.filter({ is_active: true }, '-name', 200);
+      return all.filter((p) => matchesLocation(p, user));
+    },
+  });
+
+  const products = productsQuery.data || [];
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      if (category !== 'all' && p.category !== category) return false;
+      if (!q) return true;
+      return (
+        p.name?.toLowerCase().includes(q) ||
+        p.sku?.toLowerCase().includes(q)
+      );
+    });
+  }, [products, search, category]);
+
+  const grouped = useMemo(() => {
+    const byCat = {};
+    for (const p of filtered) {
+      const c = p.category || 'other';
+      (byCat[c] ||= []).push(p);
+    }
+    return CATEGORIES.filter((c) => byCat[c]?.length).map((c) => ({
+      category: c,
+      items: byCat[c],
+    }));
+  }, [filtered]);
+
+  const lowStockCount = filtered.filter(
+    (p) => p.track_stock && p.reorder_threshold > 0 && p.stock_quantity <= p.reorder_threshold
+  ).length;
+
+  return (
+    <div className="space-y-4 pb-6">
+      <div className="flex items-center gap-2">
+        <Boxes className="h-5 w-5" />
+        <h1 className="font-heading font-bold text-xl">Inventory</h1>
+      </div>
+      {user?.location && (
+        <p className="text-sm text-muted-foreground flex items-center gap-1">
+          <MapPin className="h-3.5 w-3.5" />
+          {seesAllLocations(user)
+            ? 'All locations'
+            : LOCATION_LABELS[user.location] || user.location}
+        </p>
+      )}
+
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search product or SKU…"
+            className="pl-9"
+          />
+        </div>
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="h-11 md:h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+        >
+          <option value="all">All</option>
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+      </div>
+
+      {lowStockCount > 0 && (
+        <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="h-4 w-4" />
+          {lowStockCount} product(s) at or below reorder threshold
+        </div>
+      )}
+
+      {productsQuery.isLoading && (
+        <p className="text-muted-foreground">Loading products…</p>
+      )}
+      {!productsQuery.isLoading && filtered.length === 0 && (
+        <div className="text-center py-16">
+          <Boxes className="h-10 w-10 mx-auto text-muted-foreground" />
+          <p className="mt-3 text-muted-foreground">No products found.</p>
+        </div>
+      )}
+
+      {grouped.map(({ category: cat, items }) => (
+        <div key={cat} className="space-y-2">
+          <h2 className="font-heading font-semibold text-sm uppercase tracking-wide text-muted-foreground capitalize">
+            {cat} · {items.length}
+          </h2>
+          <Card className="overflow-hidden p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-muted-foreground">
+                  <tr>
+                    <th className="text-left font-medium px-3 py-2">Product</th>
+                    <th className="text-left font-medium px-3 py-2">SKU</th>
+                    <th className="text-right font-medium px-3 py-2">In Stock</th>
+                    <th className="text-right font-medium px-3 py-2">Reserved</th>
+                    <th className="text-right font-medium px-3 py-2">Available</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((p) => {
+                    const stock = p.stock_quantity || 0;
+                    const reserved = p.reserved_quantity || 0;
+                    const available = Math.max(0, stock - reserved);
+                    const low = p.track_stock && p.reorder_threshold > 0 && stock <= p.reorder_threshold;
+                    return (
+                      <tr key={p.id} className="border-t border-border">
+                        <td className="px-3 py-2.5">
+                          <p className="font-medium">{p.name}</p>
+                          <p className="text-xs text-muted-foreground capitalize">{p.unit_of_measure}</p>
+                        </td>
+                        <td className="px-3 py-2.5 text-muted-foreground">{p.sku || '—'}</td>
+                        <td className={cn('px-3 py-2.5 text-right font-medium', low && 'text-amber-600 dark:text-amber-400')}>
+                          {p.track_stock ? stock : '∞'}
+                        </td>
+                        <td className="px-3 py-2.5 text-right text-muted-foreground">
+                          {p.track_stock ? reserved : '—'}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-semibold">
+                          {p.track_stock ? available : '∞'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      ))}
+    </div>
+  );
+}
