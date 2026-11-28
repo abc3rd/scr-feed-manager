@@ -15,6 +15,14 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // never trusted for money: capture-loaded-order re-reads the Shopify order.
 
 const num = (v: unknown) => Number(v || 0);
+
+// Receipt link token and customer number (same rules as order-receipt).
+const RECEIPT_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const newReceiptToken = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => RECEIPT_ALPHABET[b % RECEIPT_ALPHABET.length]).join('');
+const customerFields = (o: any) => {
+  const id = String(o?.customer?.id ?? '').replace(/\D/g, '');
+  return id ? { shopify_customer_id: id, customer_number: `SCR-${id.slice(-6).padStart(6, '0')}` } : {};
+};
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export default async function (req: Request) {
@@ -41,9 +49,11 @@ export default async function (req: Request) {
     if (appOrderNumber) {
       const found = (await db.Order.filter({ order_number: appOrderNumber }, '-created_date', 1))[0];
       if (!found) return Response.json({ status: 'skipped', reason: `No app order ${appOrderNumber}` });
-      if (found.shopify_order_id !== shopifyId) {
-        await db.Order.update(found.id, { shopify_order_id: shopifyId, shopify_order_name: name });
-      }
+      const patch: any = {};
+      if (found.shopify_order_id !== shopifyId) Object.assign(patch, { shopify_order_id: shopifyId, shopify_order_name: name });
+      if (!found.customer_number) Object.assign(patch, customerFields(o));
+      if (!found.receipt_token) patch.receipt_token = newReceiptToken();
+      if (Object.keys(patch).length) await db.Order.update(found.id, patch);
       return Response.json({ status: 'linked', order_id: found.id, shopify_order: name });
     }
 
@@ -93,6 +103,8 @@ export default async function (req: Request) {
       shopify_order_id: shopifyId,
       shopify_order_name: name,
       customer_name: customerName,
+      ...customerFields(o),
+      receipt_token: newReceiptToken(),
       ordered_at: o.created_at || null,
       fulfillment_type: delivery ? 'delivery' : 'pickup',
       delivery_address: delivery ? [a.address1, a.city, a.province_code, a.zip].filter(Boolean).join(', ') || null : null,
