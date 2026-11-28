@@ -19,7 +19,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // no Shopify writes.
 
 const API_VERSION = '2025-07';
-const env = (name: string) => Deno.env.get(name) || '';
+const env = (name: string) => (Deno.env.get(name) || '').trim();
 const shopDomain = () => env('SHOPIFY_SHOP_DOMAIN') || 'mdppwz-j0.myshopify.com';
 const numericId = (gid: unknown) => String(gid ?? '').split('/').pop() || '';
 const round2 = (n: number) => Math.round(n * 100) / 100;
