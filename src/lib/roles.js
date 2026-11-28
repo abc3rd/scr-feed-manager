@@ -1,7 +1,7 @@
 import {
   ShoppingBag, Package, Star, Newspaper, MessageCircle,
   ClipboardCheck, ScanLine, Bell, List as ListIcon,
-  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes,
+  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes, CalendarDays,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -59,6 +59,7 @@ export const navForRole = (role) => {
       return [
         { to: '/shop', label: 'Shop', icon: ShoppingBag },
         { to: '/orders', label: 'Orders', icon: Package },
+        { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/stars', label: 'Stars', icon: Star },
         { to: '/news', label: 'News', icon: Newspaper },
         { to: '/talk', label: 'Cowboy', icon: MessageCircle },
@@ -67,8 +68,8 @@ export const navForRole = (role) => {
       return [
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
         { to: '/inventory', label: 'Stock', icon: Boxes },
+        { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/count', label: 'Count', icon: ScanLine },
-        { to: '/hay-alert', label: 'Hay', icon: Bell },
         { to: '/today', label: 'Today', icon: ListIcon },
         { to: '/talk', label: 'Cowboy', icon: MessageCircle },
       ];
@@ -76,8 +77,8 @@ export const navForRole = (role) => {
       return [
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
         { to: '/inventory', label: 'Stock', icon: Boxes },
+        { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/count', label: 'Count', icon: ScanLine },
-        { to: '/hay-alert', label: 'Hay', icon: Bell },
         { to: '/today', label: 'Today', icon: ListIcon },
         { to: '/customers', label: 'Customers', icon: Users },
         { to: '/staff-manage', label: 'Staff', icon: UserCog },

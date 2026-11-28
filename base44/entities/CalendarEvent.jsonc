@@ -1,0 +1,180 @@
+{
+  "name": "CalendarEvent",
+  "type": "object",
+  "description": "Shared calendar entry: hay arrivals, store events, and other scheduled items. visibility controls whether customers see the event or it stays staff-only.",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "hay_arrival",
+        "store_event",
+        "other"
+      ],
+      "default": "store_event",
+      "description": "hay_arrival = a trailer load of hay (may carry limited-supply reservations for Stars members). store_event = a sale, demo, or holiday closure."
+    },
+    "start_time": {
+      "type": "string",
+      "description": "ISO datetime when the event starts (or the hay is expected to arrive)."
+    },
+    "end_time": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "location": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "homestead",
+        "labelle",
+        "fort_myers",
+        "all",
+        null
+      ],
+      "default": null,
+      "enumColors": [
+        "green",
+        "blue",
+        "purple",
+        "gray",
+        "gray"
+      ],
+      "description": "Store location this event applies to. null/all = every store."
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "staff_only",
+        "customers_and_staff"
+      ],
+      "default": "staff_only",
+      "description": "staff_only = only staff/admin/owner see it. customers_and_staff = customers see it too and can be notified of changes."
+    },
+    "product_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Linked product, for hay arrivals that take limited-supply Stars reservations."
+    },
+    "expected_quantity": {
+      "type": "number",
+      "default": 0
+    },
+    "limited_supply": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true on a hay_arrival, paid Stars members can reserve a bale/bag ahead of general customers."
+    },
+    "arrival_status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "delayed",
+        "arrived"
+      ],
+      "default": "scheduled"
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "title",
+    "type",
+    "start_time",
+    "visibility"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "data.visibility": "customers_and_staff"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    }
+  }
+}
