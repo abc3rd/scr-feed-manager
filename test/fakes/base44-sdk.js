@@ -36,7 +36,7 @@ function makeEntity(rows, name) {
 
 export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
   const tables = {};
-  const names = ['Product', 'Order', 'PickTicket', 'User', 'StarsMember', 'Announcement', 'Reward'];
+  const names = ['Product', 'Order', 'PickTicket', 'User', 'StarsMember', 'Announcement', 'Reward', 'PaymentCapture'];
   const entities = {};
   for (const n of names) {
     tables[n] = new Map();
@@ -46,7 +46,11 @@ export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
   for (const u of users) tables.User.set(u.id, { ...u });
   if (user) tables.User.set(user.id, { ...user });
 
-  const integrations = { Core: { UploadFile: async ({ file }) => ({ file_url: `https://files.test/${file.name}` }) } };
+  const emails = [];
+  const integrations = { Core: {
+    UploadFile: async ({ file }) => ({ file_url: `https://files.test/${file.name}` }),
+    SendEmail: async (msg) => { emails.push(msg); return { ok: true }; },
+  } };
   current = {
     auth: { me: async () => (user ? structuredClone(tables.User.get(user.id)) : null) },
     entities,
@@ -59,6 +63,8 @@ export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
     orders: () => rows('Order'),
     tickets: () => rows('PickTicket'),
     user: (id) => tables.User.get(id),
+    captures: () => rows('PaymentCapture'),
+    emails: () => emails,
     rows,
     signIn: (u) => { user = u; tables.User.set(u.id, { ...u }); },
   };
