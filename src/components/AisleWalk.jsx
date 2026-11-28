@@ -122,7 +122,7 @@ export default function AisleWalk({ store, initialCode }) {
               {sent.session_code
                 ? <p className="font-medium">Count {sent.session_code} sent{sent.test ? ' (test)' : ''}. {sent.waiting > 0 ? `${sent.waiting} differ and wait for approval.` : 'Nothing needs approval.'}</p>
                 : <p className="font-medium">Shelf check saved{sent.test ? ' (test)' : ''}.</p>}
-              {sent.flagged > 0 && <p>{sent.flagged} item{sent.flagged === 1 ? ' is' : 's are'} low or empty and on the reorder list.</p>}
+              {sent.flagged > 0 && <p>{sent.flagged} item{sent.flagged === 1 ? ' was' : 's were'} flagged low or empty.</p>}
             </div>
           </div>
         </Card>
