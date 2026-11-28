@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { useFakeBase44 } from './fakes/base44-sdk.js';
+import { useFakeBase44, createClientFromRequest } from './fakes/base44-sdk.js';
 import intake from '../base44/functions/intake-shopify-order/entry.ts';
 
 // A Customer who buys on scrfeed.com (not through the app) still gets an
@@ -59,11 +59,9 @@ describe('web orders become Pick Tickets', () => {
   it('an app order is linked to its Shopify order instead of getting a second ticket', async () => {
     setKey();
     const db = useFakeBase44({ products: [knife] });
-    const appOrder = await db.rows && (await import('./fakes/base44-sdk.js'));
-    await (await import('./fakes/base44-sdk.js')).createClientFromRequest().asServiceRole.entities.Order.create({
+    await createClientFromRequest().asServiceRole.entities.Order.create({
       order_number: 'ORD-ABC12345', status: 'ticket_generated', items: [], total: 77.99, checkout_channel: 'shopify',
     });
-    void appOrder;
 
     const body = await (await post(webOrder({ note_attributes: [{ name: 'SCR order', value: 'ORD-ABC12345' }] }))).json();
 
