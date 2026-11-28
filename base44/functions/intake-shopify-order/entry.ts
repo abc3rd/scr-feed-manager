@@ -82,6 +82,9 @@ export default async function (req: Request) {
 
     const delivery = (o.shipping_lines || []).length > 0;
     const a = o.shipping_address || {};
+    const c = o.customer || {};
+    const customerName = [c.first_name, c.last_name].filter(Boolean).join(' ')
+      || [a.first_name, a.last_name].filter(Boolean).join(' ') || a.name || null;
     const order = await db.Order.create({
       order_number: `WEB-${name.replace(/^#/, '')}`,
       status: 'ticket_generated',
@@ -89,6 +92,7 @@ export default async function (req: Request) {
       checkout_channel: 'shopify',
       shopify_order_id: shopifyId,
       shopify_order_name: name,
+      customer_name: customerName,
       fulfillment_type: delivery ? 'delivery' : 'pickup',
       delivery_address: delivery ? [a.address1, a.city, a.province_code, a.zip].filter(Boolean).join(', ') || null : null,
       items,
