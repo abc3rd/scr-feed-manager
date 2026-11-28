@@ -170,6 +170,27 @@ describe('loaded on the truck charges the held card', () => {
     expect(db.emails()).toHaveLength(1);
   });
 
+  it('works with a Shopify app key (client ID and secret) instead of a fixed token', async () => {
+    const { shopify, orderId } = await loadOrder();
+    setEnv({ SHOPIFY_CAPTURE_ENABLED: 'on', SHOPIFY_CLIENT_ID: 'cid', SHOPIFY_CLIENT_SECRET: 'good-secret' });
+
+    const { body } = await run(orderId);
+
+    expect(body.status).toBe('captured');
+    expect(shopify.calls().find((c) => c.name === 'Capture').token).toBe('shpat_minted');
+  });
+
+  it('a wrong app key is reported, and nothing is charged', async () => {
+    const { db, shopify, orderId } = await loadOrder();
+    setEnv({ SHOPIFY_CAPTURE_ENABLED: 'on', SHOPIFY_CLIENT_ID: 'cid', SHOPIFY_CLIENT_SECRET: 'bad' });
+
+    const { body } = await run(orderId);
+
+    expect(body).toMatchObject({ status: 'failed', step: 'shopify_sign_in' });
+    expect(shopify.writes()).toEqual([]);
+    expect(db.emails()).toHaveLength(1);
+  });
+
   it('only staff can trigger a charge', async () => {
     const { db, shopify, orderId } = await loadOrder();
     db.signIn({ id: 'u_cust', role: 'customer' });
