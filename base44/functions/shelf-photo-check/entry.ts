@@ -29,7 +29,7 @@ export function normalizeVision(spot: any, raw: any) {
     let status = STATUSES.includes(hit?.status) ? hit.status : 'cant_see';
     if (qty != null) status = statusFromCount(qty, p.low_at);
     else if (status === 'empty') return { product_id: p.product_id, name: p.name, ai_status: 'empty', ai_qty: 0 };
-    return { product_id: p.product_id, name: p.name, ai_status: qty == null && status !== 'cant_see' ? status : status, ai_qty: qty };
+    return { product_id: p.product_id, name: p.name, ai_status: status, ai_qty: qty };
   });
 }
 
