@@ -26,6 +26,20 @@ export const isStaffRole = (u) => !!u && [ROLES.STAFF, ROLES.ADMIN, ROLES.OWNER]
 export const isAdminRole = (u) => !!u && [ROLES.ADMIN, ROLES.OWNER].includes(u.role);
 export const isOwnerRole = (u) => !!u && u.role === ROLES.OWNER;
 
+// Staff see all locations when owner/admin or when their location is 'both'.
+// Otherwise they only see tickets for their assigned store. Tickets without a
+// location set (legacy/intake) are shown to everyone so nothing is hidden.
+export const seesAllLocations = (u) =>
+  !!u && (isAdminRole(u) || u.location === 'both');
+
+export const ticketMatchesLocation = (ticket, u) => {
+  if (!u) return false;
+  if (seesAllLocations(u)) return true;
+  const loc = u.location;
+  if (!loc) return true;
+  return !ticket?.location || ticket.location === loc;
+};
+
 export const homePathFor = (u) => {
   if (!u) return '/login';
   if (u.role === ROLES.OWNER) return '/owner';

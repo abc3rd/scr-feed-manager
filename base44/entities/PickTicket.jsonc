@@ -70,6 +70,26 @@
         "null"
       ]
     },
+    "location": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "homestead",
+        "labelle",
+        "fort_myers",
+        null
+      ],
+      "default": null,
+      "enumColors": [
+        "green",
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "description": "Store location this ticket is fulfilled from. Staff only see tickets for their assigned location."
+    },
     "verified_by": {
       "type": [
         "string",
