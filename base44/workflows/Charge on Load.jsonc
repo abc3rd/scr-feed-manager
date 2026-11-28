@@ -1,0 +1,40 @@
+{
+  "name": "Charge on Load",
+  "description": "When an Order's last Pick Ticket is marked Loaded on truck, charge the customer's held Shopify card for what was loaded. Dry run (logs only) unless SHOPIFY_CAPTURE_ENABLED=on and SHOPIFY_ADMIN_TOKEN are set.",
+  "trigger": {
+    "condition": "${ .data.status == \"completed\" and ((.old_data.status // \"\") != \"completed\") }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update"
+      ],
+      "entity_name": "Order"
+    }
+  },
+  "definition": {
+    "do": [
+      {
+        "charge_held_card": {
+          "call": "invoke_backend_function",
+          "then": "end",
+          "with": {
+            "args": {
+              "order_id": "${ .trigger.entity_id }"
+            },
+            "function_name": "capture-loaded-order"
+          },
+          "x-base44": {
+            "description": "Captures the Shopify card hold for the loaded amount (dry run while switched off)",
+            "title": "Charge the held card for what was loaded"
+          }
+        }
+      }
+    ],
+    "document": {
+      "dsl": "1.0.0",
+      "name": "charge_on_load",
+      "namespace": "base44",
+      "version": "1.0"
+    }
+  }
+}
