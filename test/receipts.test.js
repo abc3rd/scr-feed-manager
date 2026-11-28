@@ -99,3 +99,42 @@ describe('customer number and receipt token', () => {
     expect(newReceiptToken()).not.toBe(a);
   });
 });
+
+describe('Shopify orders get a customer number and a receipt link', async () => {
+  const intake = (await import('../base44/functions/intake-shopify-order/entry.ts')).default;
+  const KEY = 'intake-secret';
+  const realEnv = globalThis.Deno.env.get;
+  const post = (body) => {
+    globalThis.Deno.env.get = (n) => (n === 'SCR_INTAKE_KEY' ? KEY : realEnv(n));
+    return intake(new Request('https://scr.test/fn', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-intake-key': KEY }, body: JSON.stringify(body),
+    })).finally(() => { globalThis.Deno.env.get = realEnv; });
+  };
+  const webOrder = (over = {}) => ({
+    id: 19074691825901, name: '#1002', financial_status: 'authorized', fulfillment_status: null,
+    source_name: 'web', cancelled_at: null, total_price: '78.75', subtotal_price: '78.75',
+    customer: { id: 8823456123456, first_name: 'Angela', last_name: 'Lanier' }, note_attributes: [], shipping_lines: [],
+    line_items: [{ variant_id: 111, quantity: 1, title: 'Floralta round bale', price: '78.75' }],
+    ...over,
+  });
+
+  it('a web order carries the customer number and a receipt token', async () => {
+    const db = useFakeBase44({ products: [hay] });
+    await post(webOrder());
+    expect(db.orders()[0]).toMatchObject({ customer_number: 'SCR-123456', shopify_customer_id: '8823456123456' });
+    expect(db.orders()[0].receipt_token).toMatch(/^[A-Z0-9]{20}$/);
+  });
+
+  it('an app order gets them when its Shopify order links up, and keeps them on a resend', async () => {
+    const db = useFakeBase44({ products: [hay] });
+    const { createClientFromRequest } = await import('./fakes/base44-sdk.js');
+    await createClientFromRequest().entities.Order.create(order({ order_number: 'ORD-ABC12345', receipt_token: null, customer_number: null }));
+    const shop = webOrder({ note_attributes: [{ name: 'SCR order', value: 'ORD-ABC12345' }] });
+    await post(shop);
+    const first = db.orders()[0];
+    expect(first.customer_number).toBe('SCR-123456');
+    expect(first.receipt_token).toMatch(/^[A-Z0-9]{20}$/);
+    await post(shop);
+    expect(db.orders()[0].receipt_token).toBe(first.receipt_token);
+  });
+});
