@@ -93,6 +93,7 @@ export default async function (req: Request) {
       shopify_order_id: shopifyId,
       shopify_order_name: name,
       customer_name: customerName,
+      ordered_at: o.created_at || null,
       fulfillment_type: delivery ? 'delivery' : 'pickup',
       delivery_address: delivery ? [a.address1, a.city, a.province_code, a.zip].filter(Boolean).join(', ') || null : null,
       items,
