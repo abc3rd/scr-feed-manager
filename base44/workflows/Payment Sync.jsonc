@@ -1,0 +1,47 @@
+{
+  "description": "Every 15 minutes, reconcile Shopify payment status back into Orders: marks Orders paid when the card was charged inside Shopify, logs the matching PaymentCapture, and flags expired card holds.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "payment_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_payments": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sync-shopify-payments",
+            "args": {
+              "scheduler_token": "b13484e2-e87f-40d4-9a4d-734dbe1f9ee9"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sync Shopify payment status",
+            "description": "Mark Orders paid when Shopify shows the charge; flag expired holds"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Payment Sync",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/15 * * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { secrets } from 'base44:runtime';
 
 // sync-shopify-payments — reconcile Shopify payment truth back into the app.
 //
@@ -16,8 +17,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // Safe to run any number of times: already-captured Orders are skipped.
 //
 // Run it three ways:
-//   1. On a schedule (Base44 automation, e.g. every 15 min) — no body needed.
-//   2. From the Fulfillment screen on load / pull-to-refresh — no body needed.
+//   1. On a schedule (Payment Sync workflow, every 15 min) — token-gated.
+//   2. From the Fulfillment screen on load / pull-to-refresh — staff session.
 //   3. For one order only — POST { "order_id": "<id>" }.
 
 const API_VERSION = '2025-07';
@@ -141,16 +142,32 @@ async function syncOne(db: any, order: any) {
 export default async function (req: Request) {
   try {
     const base44 = createClientFromRequest(req);
-    // Staff pressing refresh, or a scheduled automation with no user session.
-    const user = await base44.auth.me().catch(() => null);
-    if (user && !['admin', 'staff', 'owner'].includes(user.role)) {
-      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const body: any = await req.json().catch(() => ({}));
+
+    // Allow (a) an admin/staff/owner session (Fulfillment screen, dashboard),
+    // or (b) the scheduled workflow, which passes a scheduler token verified
+    // against an app secret. Direct anonymous HTTP calls have neither and are
+    // rejected — same pattern as low-stock-alert.
+    let isStaff = false;
+    try {
+      const user = await base44.auth.me();
+      if (user && ['admin', 'staff', 'owner'].includes(user.role)) isStaff = true;
+      if (user && !['admin', 'staff', 'owner'].includes(user.role)) {
+        return Response.json({ error: 'Only staff can trigger payment sync' }, { status: 403 });
+      }
+    } catch {
+      // No authenticated user — must be a scheduled run; validate token below.
     }
+    const expectedToken = secrets.get('SYNC_SHOPIFY_SCHEDULER_TOKEN');
+    const isScheduled = !!expectedToken && body?.scheduler_token === expectedToken;
+    if (!isStaff && !isScheduled) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     if (!hasShopifyAccess()) {
       return Response.json({ error: 'No Shopify access configured (SHOPIFY_ADMIN_TOKEN or SHOPIFY_CLIENT_ID/SECRET)' }, { status: 500 });
     }
 
-    const body: any = await req.json().catch(() => ({}));
     const db = base44.asServiceRole.entities;
 
     let orders: any[];
