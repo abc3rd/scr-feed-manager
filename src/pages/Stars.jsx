@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Star, Sparkles, Truck, Bell, Calendar, MessageCircle, Crown } from 'lucide-react';
@@ -7,6 +7,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import OmegaUiCard from '@/components/OmegaUiCard';
+import { MEMBERSHIP_TIERS, shownMembership } from '@/lib/loyalty';
+import { isAdminRole } from '@/lib/roles';
 
 const FOUNDING_CAP = 81;
 
@@ -21,7 +23,9 @@ export default function Stars() {
   const { user } = useAuth();
   const points = Number(user?.loyalty_points || 0);
   const lifetime = Number(user?.lifetime_points || 0);
-  const isPaid = user?.membership === 'paid';
+  const canPreview = isAdminRole(user);
+  const [preview, setPreview] = useState(user?.membership === 'paid' ? 'paid' : 'free');
+  const isPaid = shownMembership(user, preview) === 'paid';
   const wrCode = user?.barn_qr_id;
 
   // Live count of founding members (active Barn QR members as the signal).
@@ -37,6 +41,30 @@ export default function Stars() {
 
   return (
     <div className="space-y-5 pb-4">
+      {/* Admin tier preview */}
+      {canPreview && (
+        <Card className="p-4">
+          <p className="text-sm font-medium">Preview as a member</p>
+          <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Preview tier">
+            {MEMBERSHIP_TIERS.map((t) => (
+              <Button
+                key={t.value}
+                type="button"
+                variant={preview === t.value ? 'default' : 'outline'}
+                aria-pressed={preview === t.value}
+                className="h-12"
+                onClick={() => setPreview(t.value)}
+              >
+                {t.label}
+              </Button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Only you see this switch. It changes nothing on your account.
+          </p>
+        </Card>
+      )}
+
       {/* Points summary */}
       <Card className="p-5 bg-primary text-primary-foreground">
         <div className="flex items-center gap-2 text-sm opacity-90">
