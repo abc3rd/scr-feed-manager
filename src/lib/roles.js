@@ -83,6 +83,7 @@ export const navForRole = (role) => {
         { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/today', label: 'Today', icon: ListIcon },
         { to: '/customers', label: 'Customers', icon: Users },
+        { to: '/stars', label: 'Stars', icon: Star },
         { to: '/staff-manage', label: 'Staff', icon: UserCog },
         { to: '/talk', label: 'Cowboy', icon: MessageCircle },
       ];
