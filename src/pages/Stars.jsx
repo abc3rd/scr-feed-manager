@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Star, Sparkles, Truck, Bell, Calendar, MessageCircle, Crown } from 'lucide-react';
+import { Star, Truck, Bell, Calendar, MessageCircle, Crown } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
