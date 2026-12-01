@@ -97,6 +97,12 @@ describe('whole walk', () => {
     expect(lines[0].tier).toBe('check');
     expect(lines[0].alternatives.sort()).toEqual(['Supermask II Fly Mask Horse', 'Supermask II Fly mask XL size']);
   });
+  it('a shared brand alone is not a match', () => {
+    const idx = buildIndex([...catalog, { id: 'mpg', name: 'Manna Pro Goat Mineral' }]);
+    const { lines, unlisted } = matchWalk(idx, [{ ...frame(2), brand: 'Manna Pro', product: 'Horse Treats Nuggets' }], new Map());
+    expect(lines).toEqual([]);
+    expect(unlisted).toHaveLength(1);
+  });
   it('ignores AI items for frames that were not sent', () => {
     const out = normalizeRead([{ url: 'https://f/1.jpg', t: 0 }], { frames: [{ frame: 2, items: [{ brand: 'X', legible: 'clear' }] }] });
     expect(out).toEqual([]);
