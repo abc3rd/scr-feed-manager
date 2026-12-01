@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { ScanLine, Search, Trash2, Send, Camera, CheckCircle2, Loader2, Images } from 'lucide-react';
+import { ScanLine, Search, Trash2, Send, Camera, CheckCircle2, Loader2, Images, Video } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AisleWalk from '@/components/AisleWalk';
+import VideoWalk from '@/components/VideoWalk';
 import StorePicker, { defaultStore, STORE_NAMES } from '@/components/StorePicker';
 import QrScanner from '@/components/QrScanner';
 
@@ -63,7 +64,7 @@ export default function Count() {
   const [sent, setSent] = useState(null);
   const qtyRef = useRef(null);
   const [params] = useSearchParams();
-  const [mode, setMode] = useState(params.get('spot') ? 'walk' : 'scan');
+  const [mode, setMode] = useState(params.get('spot') ? 'walk' : (params.get('mode') === 'video' ? 'video' : 'scan'));
   const [store, setStore] = useState(() => defaultStore(user));
 
   useEffect(() => { writeDraft(lines); }, [lines]);
@@ -134,12 +135,15 @@ export default function Count() {
         <StorePicker user={user} value={store} onChange={setStore} />
       </div>
 
-      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="How to count">
+      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="How to count">
         <Button role="tab" aria-selected={mode === 'scan'} variant={mode === 'scan' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('scan')}>
           <ScanLine className="h-4 w-4 mr-2" /> Item by item
         </Button>
         <Button role="tab" aria-selected={mode === 'walk'} variant={mode === 'walk' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('walk')}>
           <Images className="h-4 w-4 mr-2" /> Aisle photo
+        </Button>
+        <Button role="tab" aria-selected={mode === 'video'} variant={mode === 'video' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('video')}>
+          <Video className="h-4 w-4 mr-2" /> Video walk
         </Button>
       </div>
 
@@ -148,7 +152,7 @@ export default function Count() {
         <Link to="/incoming" className="text-primary hover:underline">Incoming stock</Link>
       </div>
 
-      {mode === 'walk' ? <AisleWalk store={store} initialCode={params.get('spot')} /> : (<>
+      {mode === 'video' ? <VideoWalk store={store} /> : mode === 'walk' ? <AisleWalk store={store} initialCode={params.get('spot')} /> : (<>
 
       {sent && (
         <Card className="p-4 border-green-600/40 bg-green-50 dark:bg-green-950/30">
