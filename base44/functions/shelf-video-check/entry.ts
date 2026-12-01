@@ -94,6 +94,7 @@ export function rankCandidates(index: Index, obs: any, top = 5) {
 export const STRONG = 0.72;
 export const GAP = 0.12;
 export const FLOOR = 0.3;
+export const FAMILY = 0.45;
 
 // Exact when the best candidate is strong and clearly ahead; none when nothing
 // is close; otherwise a close call for the AI to settle among the candidates.
@@ -103,7 +104,7 @@ export function decide(cands: { score: number }[]) {
   return 'close';
 }
 
-type Sighting = { t: number; frame_url: string | null; legible: string; method: 'exact' | 'ai_high' | 'ai_low'; score: number; count: number | null; read: string };
+type Sighting = { t: number; frame_url: string | null; legible: string; method: 'exact' | 'ai_high' | 'ai_low' | 'family'; score: number; count: number | null; read: string; alternatives?: string[] };
 
 // One line per product, from every frame it was seen in.
 export function mergeSightings(matches: { product_id: string; name: string; sighting: Sighting }[]) {
@@ -140,6 +141,8 @@ export function classify(line: { sightings: Sighting[] }) {
     // Frames overlap, so the same units are seen more than once: never add, take the largest.
     visible_count: counts.length ? Math.max(...counts) : null,
     read: best?.read || null,
+    // The product line was read but not which one (usually the size): a person picks.
+    alternatives: [...new Set(ss.flatMap((s) => s.alternatives || []))].slice(0, 4),
   };
 }
 
@@ -268,9 +271,13 @@ export function matchWalk(index: Index, observations: any[], picks: Map<string, 
     if (x.d === 'close') {
       const p = picks.get(x.key);
       if (p && p.choice >= 1 && x.cands[p.choice - 1]) { hit = x.cands[p.choice - 1]; method = p.sure === 'high' ? 'ai_high' : 'ai_low'; }
+      // Brand and product line read, but not which variant: list it as a check with the options.
+      else if (x.cands[0].score >= FAMILY && x.o.legible !== 'unclear') { hit = x.cands[0]; method = 'family'; }
     }
     if (hit && method) {
-      matches.push({ product_id: hit.product_id, name: hit.name, sighting: { ...base, method, score: hit.score } });
+      const alternatives = method === 'family'
+        ? x.cands.filter((c: any) => c.score >= x.cands[0].score * 0.8).slice(0, 4).map((c: any) => c.name) : undefined;
+      matches.push({ product_id: hit.product_id, name: hit.name, sighting: { ...base, method, score: hit.score, ...(alternatives ? { alternatives } : {}) } });
     } else if (x.o.legible !== 'unclear' && x.key) {
       if (!unlisted.has(x.key)) unlisted.set(x.key, { read: x.read, frames: [] as number[], frame_url: x.o.frame_url, legible: x.o.legible });
       const u = unlisted.get(x.key);
