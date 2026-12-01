@@ -136,13 +136,13 @@ export default function Count() {
       </div>
 
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="How to count">
-        <Button role="tab" aria-selected={mode === 'scan'} variant={mode === 'scan' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('scan')}>
+        <Button role="tab" aria-selected={mode === 'scan'} variant={mode === 'scan' ? 'default' : 'outline'} className="h-11 px-2 text-xs sm:text-sm" onClick={() => setMode('scan')}>
           <ScanLine className="h-4 w-4 mr-2" /> Item by item
         </Button>
-        <Button role="tab" aria-selected={mode === 'walk'} variant={mode === 'walk' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('walk')}>
+        <Button role="tab" aria-selected={mode === 'walk'} variant={mode === 'walk' ? 'default' : 'outline'} className="h-11 px-2 text-xs sm:text-sm" onClick={() => setMode('walk')}>
           <Images className="h-4 w-4 mr-2" /> Aisle photo
         </Button>
-        <Button role="tab" aria-selected={mode === 'video'} variant={mode === 'video' ? 'default' : 'outline'} className="h-11" onClick={() => setMode('video')}>
+        <Button role="tab" aria-selected={mode === 'video'} variant={mode === 'video' ? 'default' : 'outline'} className="h-11 px-2 text-xs sm:text-sm" onClick={() => setMode('video')}>
           <Video className="h-4 w-4 mr-2" /> Video walk
         </Button>
       </div>
