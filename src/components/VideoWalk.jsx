@@ -240,6 +240,7 @@ export default function VideoWalk({ store }) {
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium">{l.name}</p>
                         <p className="text-xs text-muted-foreground">Read: “{l.read}” at {fmt(l.best_t)}</p>
+                        {l.alternatives?.length > 1 && <p className="text-xs text-amber-700">Size not readable. Could be: {l.alternatives.join(' · ')}</p>}
                       </div>
                       <div className="flex gap-1 shrink-0">
                         <Button size="icon" variant={d === 'yes' ? 'default' : 'outline'} aria-label={`${l.name} is there`} onClick={() => setDecisions((x) => ({ ...x, [l.product_id]: 'yes' }))}><Check className="h-4 w-4" /></Button>
