@@ -35,12 +35,14 @@ const UNIT: Record<string, string> = {
   l: 'l', liter: 'l', litre: 'l', liters: 'l', ml: 'ml', g: 'g', gram: 'g', grams: 'g', gm: 'g',
 };
 
-// "50# bag", "50 lbs", "50lb" -> "50lb"; "Qt" -> "1qt"; punctuation dropped.
+const unitOf = (u: string) => { const k = u.replace(/[\s.]/g, ''); return UNIT[k] || UNIT[k.replace(/s$/, '')] || k; };
+
+// "50# bag", "50 lbs", "50lb" -> "50lb"; "16 fl. oz" -> "16oz"; punctuation dropped.
 export function tokens(raw: unknown): string[] {
   let s = String(raw ?? '').toLowerCase().replace(/[®™]/g, '');
-  s = s.replace(/(\d+(?:\.\d+)?)\s*(#|lbs?|pounds?|oz|ounces?|fl\.?\s?oz|qts?|quarts?|gal(?:lons?)?|l|liters?|litres?|ml|g|grams?|gm)\b/g,
-    (_m, n, u) => ` ${n}${UNIT[u.replace(/[\s.]/g, '').replace(/s$/, '')] || UNIT[u.replace(/[\s.]/g, '')] || u} `);
   s = s.replace(/(\d+(?:\.\d+)?)\s*#/g, ' $1lb ');
+  s = s.replace(/(\d+(?:\.\d+)?)\s*(lbs?|pounds?|fl\.?\s?oz|oz|ounces?|qts?|quarts?|gal(?:lons?)?|liters?|litres?|ml|l|grams?|gm|g)(?![a-z])/g,
+    (_m, n, u) => ` ${n}${unitOf(u)} `);
   s = s.replace(/[^a-z0-9.%/ -]/g, ' ').replace(/[/-]/g, ' ');
   return s.split(/\s+/).map((t) => t.replace(/^\.+|\.+$/g, ''))
     .filter((t) => t && !STOP.has(t) && (t.length > 1 || /\d/.test(t)));
