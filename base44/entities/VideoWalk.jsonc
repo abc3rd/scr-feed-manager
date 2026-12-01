@@ -136,6 +136,13 @@
               "null"
             ]
           },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Product line read but not which variant (often the size): the catalog products it could be."
+          },
           "human_check": {
             "type": [
               "string",
