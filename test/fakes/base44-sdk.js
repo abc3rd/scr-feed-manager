@@ -42,7 +42,7 @@ function makeEntity(rows, name) {
 
 export function useFakeBase44({ user = null, products = [], users = [] } = {}) {
   const tables = {};
-  const names = ['Product', 'Order', 'PickTicket', 'User', 'StarsMember', 'Announcement', 'Reward', 'PaymentCapture', 'ShelfSpot', 'ShelfWalk', 'OrderEvent', 'StockIncoming'];
+  const names = ['Product', 'Order', 'PickTicket', 'User', 'StarsMember', 'Announcement', 'Reward', 'PaymentCapture', 'ShelfSpot', 'ShelfWalk', 'OrderEvent', 'StockIncoming', 'VideoWalk'];
   const entities = {};
   for (const n of names) {
     tables[n] = new Map();
