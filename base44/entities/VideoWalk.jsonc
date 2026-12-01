@@ -1,0 +1,252 @@
+{
+  "name": "VideoWalk",
+  "description": "One video walk of a store (Omega QRAPID): which catalog products were seen on the shelves in a filmed aisle walk, with the frame each was seen in. confirmed = label clearly read and matched, or matched in 2+ frames; check = a person should look; unlisted = seen but not in the catalog. Written only by the shelf-video-check function. Never changes stock.",
+  "type": "object",
+  "properties": {
+    "company": {
+      "type": "string",
+      "default": "scr",
+      "description": "Which client company owns this record (SynCloud Connect / QRAPID). SCR = scr. Backend functions only read and write the signed-in user's company."
+    },
+    "location": {
+      "type": "string",
+      "enum": [
+        "fort_myers",
+        "labelle"
+      ],
+      "description": "Store."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "reviewed",
+        "sent"
+      ],
+      "default": "draft"
+    },
+    "is_test": {
+      "type": "boolean",
+      "default": false
+    },
+    "video_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "duration_s": {
+      "type": "number",
+      "default": 0
+    },
+    "frames_used": {
+      "type": "number",
+      "default": 0
+    },
+    "filmed_by": {
+      "type": "string",
+      "description": "Who uploaded the walk."
+    },
+    "checked_at": {
+      "type": "string"
+    },
+    "model": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "confirmed": {
+          "type": "number"
+        },
+        "check": {
+          "type": "number"
+        },
+        "unlisted": {
+          "type": "number"
+        }
+      }
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "check"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "good",
+              "fair",
+              "low"
+            ]
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Seconds into the video where it was seen."
+          },
+          "best_frame_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "best_t": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "visible_count": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most units seen in one frame. A rough floor, not a count."
+          },
+          "read": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Words read off the package."
+          },
+          "image_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "human_check": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "yes",
+              "no",
+              null
+            ]
+          },
+          "checked_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "unlisted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "string"
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "frame_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "legible": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "location",
+    "status",
+    "filmed_by",
+    "checked_at",
+    "lines"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "append_only"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "staff"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "append_only"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "owner"
+          }
+        }
+      ]
+    }
+  }
+}
