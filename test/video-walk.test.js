@@ -90,6 +90,13 @@ describe('whole walk', () => {
     expect(lines.find((l) => l.product_id === 'mhgal')).toMatchObject({ tier: 'check' });
     expect(unlisted.map((u) => u.read)).toEqual(['Acme Rocket Skates']);
   });
+  it('a product line read without its size becomes a check with the options, not "not in catalog"', () => {
+    const { lines, unlisted } = matchWalk(index, [{ ...frame(2), brand: 'Farnam', product: 'SuperMask II' }], new Map());
+    expect(unlisted).toEqual([]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].tier).toBe('check');
+    expect(lines[0].alternatives.sort()).toEqual(['Supermask II Fly Mask Horse', 'Supermask II Fly mask XL size']);
+  });
   it('ignores AI items for frames that were not sent', () => {
     const out = normalizeRead([{ url: 'https://f/1.jpg', t: 0 }], { frames: [{ frame: 2, items: [{ brand: 'X', legible: 'clear' }] }] });
     expect(out).toEqual([]);
