@@ -34,7 +34,7 @@ export function frameDiff(a, b) {
 
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
-export function pickFrames(cands, { max = 48, minDiff = 8, blurRatio = 0.35 } = {}) {
+export function pickFrames(cands, { max = 48, minDiff = 8, blurRatio = 0.2 } = {}) {
   if (!cands.length) return [];
   const floor = median(cands.map((c) => c.sharp)) * blurRatio;
   const bySecond = new Map();
