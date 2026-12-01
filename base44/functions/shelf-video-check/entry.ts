@@ -84,9 +84,10 @@ export function rankCandidates(index: Index, obs: any, top = 5) {
     // Also reward reading most of the label: avoids "Tribute" alone matching a long name.
     let seen = 0; let seenTotal = 0;
     for (const t of o) { const w = index.idf.get(t); if (w == null) continue; seenTotal += w; if (r.set.has(t)) seen += w; }
-    if (seenTotal) score = 0.7 * score + 0.3 * (seen / seenTotal);
+    const seenShare = seenTotal ? seen / seenTotal : 0;
+    if (seenTotal) score = 0.7 * score + 0.3 * seenShare;
     if (oSizes.length && r.sizes.length && !r.sizes.some((s) => oSizes.includes(s))) score *= 0.55;
-    scored.push({ product_id: r.p.id, name: r.p.name, score: Math.round(score * 1000) / 1000 });
+    scored.push({ product_id: r.p.id, name: r.p.name, score: Math.round(score * 1000) / 1000, seen: Math.round(seenShare * 1000) / 1000 });
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, top);
 }
@@ -272,11 +273,12 @@ export function matchWalk(index: Index, observations: any[], picks: Map<string, 
       const p = picks.get(x.key);
       if (p && p.choice >= 1 && x.cands[p.choice - 1]) { hit = x.cands[p.choice - 1]; method = p.sure === 'high' ? 'ai_high' : 'ai_low'; }
       // Brand and product line read, but not which variant: list it as a check with the options.
-      else if (x.cands[0].score >= FAMILY && x.o.legible !== 'unclear') { hit = x.cands[0]; method = 'family'; }
+      // Most of what was read must be in the product name, so a shared brand alone is not enough.
+      else if (x.cands[0].score >= FAMILY && x.cands[0].seen >= 0.5 && x.o.legible !== 'unclear') { hit = x.cands[0]; method = 'family'; }
     }
     if (hit && method) {
       const alternatives = method === 'family'
-        ? x.cands.filter((c: any) => c.score >= x.cands[0].score * 0.8).slice(0, 4).map((c: any) => c.name) : undefined;
+        ? x.cands.filter((c: any) => c.score >= x.cands[0].score * 0.8 && c.seen >= 0.5).slice(0, 4).map((c: any) => c.name) : undefined;
       matches.push({ product_id: hit.product_id, name: hit.name, sighting: { ...base, method, score: hit.score, ...(alternatives ? { alternatives } : {}) } });
     } else if (x.o.legible !== 'unclear' && x.key) {
       if (!unlisted.has(x.key)) unlisted.set(x.key, { read: x.read, frames: [] as number[], frame_url: x.o.frame_url, legible: x.o.legible });
