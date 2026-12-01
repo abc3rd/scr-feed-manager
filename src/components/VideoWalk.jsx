@@ -297,7 +297,10 @@ export default function VideoWalk({ store }) {
           </Card>
         </section>
       )}
-      <p className="text-[11px] text-center text-muted-foreground">Video shelf check by Omega QRAPID</p>
+      <p className="text-[11px] text-center text-muted-foreground">
+        Video shelf check by Omega QRAPID ·{' '}
+        <a href="https://omega-helpdesk-edce1792.base44.app/Support" target="_blank" rel="noreferrer" className="font-medium" style={{ color: '#ea00ea' }}>Support</a>
+      </p>
     </div>
   );
 }
