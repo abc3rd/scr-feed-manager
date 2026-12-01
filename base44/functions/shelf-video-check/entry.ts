@@ -51,7 +51,7 @@ export function tokens(raw: unknown): string[] {
 const sizeTokens = (ts: string[]) => ts.filter((t) => /^\d+(?:\.\d+)?(lb|oz|qt|gal|l|ml|g)$/.test(t));
 
 export type Product = { id: string; name: string; category?: string; unit_of_measure?: string; image_url?: string };
-export type Index = { products: { p: Product; ts: string[]; set: Set<string>; sizes: string[] }[]; idf: Map<string, number> };
+export type Index = { products: { p: Product; ts: string[]; set: Set<string>; sizes: string[] }[]; idf: Map<string, number>; unknown: number };
 
 export function buildIndex(products: Product[]): Index {
   const rows = products.map((p) => { const ts = tokens(p.name); return { p, ts, set: new Set(ts), sizes: sizeTokens(ts) }; });
@@ -60,7 +60,9 @@ export function buildIndex(products: Product[]): Index {
   const n = Math.max(1, rows.length);
   const idf = new Map<string, number>();
   for (const [t, d] of df) idf.set(t, Math.log(1 + n / d));
-  return { products: rows, idf };
+  // A word read off the shelf that no product name has (a brand the catalog leaves out,
+  // or a different product) counts like a rare word.
+  return { products: rows, idf, unknown: Math.log(1 + n / 2) };
 }
 
 export const obsText = (o: any) => [o?.brand, o?.product, o?.size, o?.label_text].filter(Boolean).join(' ');
@@ -83,7 +85,7 @@ export function rankCandidates(index: Index, obs: any, top = 5) {
     let score = have / total;
     // Also reward reading most of the label: avoids "Tribute" alone matching a long name.
     let seen = 0; let seenTotal = 0;
-    for (const t of o) { const w = index.idf.get(t); if (w == null) continue; seenTotal += w; if (r.set.has(t)) seen += w; }
+    for (const t of o) { const w = index.idf.get(t) ?? index.unknown; seenTotal += w; if (r.set.has(t)) seen += w; }
     const seenShare = seenTotal ? seen / seenTotal : 0;
     if (seenTotal) score = 0.7 * score + 0.3 * seenShare;
     if (oSizes.length && r.sizes.length && !r.sizes.some((s) => oSizes.includes(s))) score *= 0.55;
