@@ -5,9 +5,15 @@ import { Image } from '@/components/ui/image';
 import { Plus } from 'lucide-react';
 import { useCart } from '@/lib/CartContext';
 import { availableQty, tracksStock } from '@/lib/stock';
+import { useToast } from '@/components/ui/use-toast';
 
 export default function ProductCard({ product }) {
   const { addItem } = useCart();
+  const { toast } = useToast();
+  const handleAdd = () => {
+    addItem(product);
+    toast({ title: 'Added to cart', description: product.name, duration: 1800 });
+  };
   const available = availableQty(product);
   const outOfStock = available <= 0;
   const needsPrice = !(Number(product.price) > 0);
@@ -32,7 +38,7 @@ export default function ProductCard({ product }) {
           ) : (
             <span className="font-heading font-bold">${Number(product.price).toFixed(2)}</span>
           )}
-          <Button size="sm" className="h-11" disabled={outOfStock || needsPrice} onClick={() => addItem(product)}>
+          <Button size="sm" className="h-11" disabled={outOfStock || needsPrice} onClick={handleAdd} aria-label={`Add ${product.name} to cart`}>
             {outOfStock ? <span className="text-sm md:text-xs">Sold out</span> : <Plus className="h-4 w-4" />}
           </Button>
         </div>
