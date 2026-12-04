@@ -62,17 +62,18 @@ export default function Contact() {
           <div className="rounded-lg border bg-card p-4 space-y-2">
             <Mail className="h-5 w-5 text-primary" />
             <p className="text-sm font-medium">Email</p>
-            <a href="mailto:hello@scrfeed.com" className="text-sm text-muted-foreground hover:text-foreground">hello@scrfeed.com</a>
+            <a href="mailto:orders@sweetcypressranch.com" className="text-sm text-muted-foreground hover:text-foreground break-all">orders@sweetcypressranch.com</a>
           </div>
           <div className="rounded-lg border bg-card p-4 space-y-2">
             <Phone className="h-5 w-5 text-primary" />
             <p className="text-sm font-medium">Phone</p>
-            <a href="tel:+15551234567" className="text-sm text-muted-foreground hover:text-foreground">(555) 123-4567</a>
+            <a href="tel:+12398720998" className="text-sm text-muted-foreground hover:text-foreground">(239) 872-0998</a>
           </div>
           <div className="rounded-lg border bg-card p-4 space-y-2">
             <MapPin className="h-5 w-5 text-primary" />
-            <p className="text-sm font-medium">Visit the yard</p>
-            <p className="text-sm text-muted-foreground">123 Feed Mill Rd, Farm Town</p>
+            <p className="text-sm font-medium">Visit the stores</p>
+            <p className="text-sm text-muted-foreground">2744 Edison Avenue, Unit 7, Fort Myers, FL 33916</p>
+            <p className="text-sm text-muted-foreground">655 South Main Street, LaBelle, FL 33935</p>
           </div>
         </div>
 

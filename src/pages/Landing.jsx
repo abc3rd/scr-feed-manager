@@ -225,6 +225,9 @@ export default function Landing() {
             <Link to="/shop" className="hover:text-foreground">Shop</Link>
             <Link to="/about" className="hover:text-foreground">About</Link>
             <Link to="/contact" className="hover:text-foreground">Contact</Link>
+            <a href="https://omegaui.com/support" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Support</a>
+            <a href="https://syncloudconnect.info/policies/apps/scr-feed-manager/privacy/" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Privacy</a>
+            <a href="https://syncloudconnect.info/policies/apps/scr-feed-manager/terms/" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Terms</a>
             {isAuthenticated ? (
               <button type="button" onClick={() => logout()} className="hover:text-foreground">Sign out</button>
             ) : (
