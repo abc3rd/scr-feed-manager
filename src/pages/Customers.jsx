@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Users, Star } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Card } from '@/components/ui/card';
+import { roleOf } from '@/lib/roles';
 
 export default function Customers() {
   const query = useQuery({
@@ -12,7 +13,7 @@ export default function Customers() {
       return all;
     },
   });
-  const users = (query.data || []).filter((u) => u.role === 'customer');
+  const users = (query.data || []).filter((u) => roleOf(u) === 'customer');
 
   return (
     <div className="space-y-4 pb-4">
