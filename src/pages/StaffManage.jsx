@@ -5,11 +5,10 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { ROLES, LOCATION_LABELS, roleOf } from '@/lib/roles';
+import { LOCATION_LABELS, roleOf } from '@/lib/roles';
 
 const ROLE_LABELS = {
   customer: 'Customer',
