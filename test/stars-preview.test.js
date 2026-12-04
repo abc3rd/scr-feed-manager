@@ -27,7 +27,9 @@ describe('Stars tier preview', () => {
     expect(shownMembership({ role: 'admin' }, undefined)).toBe('free');
   });
 
-  it('the admin menu has a Stars tab', () => {
-    expect(navForRole('admin').map((i) => i.to)).toContain('/stars');
+  it('the admin menu reaches Stars (in More)', () => {
+    const nav = navForRole('admin');
+    const all = [...nav.main, ...nav.more.flatMap((g) => g.items)].map((i) => i.to);
+    expect(all).toContain('/stars');
   });
 });
