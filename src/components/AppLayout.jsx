@@ -1,11 +1,16 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingBag, ShoppingCart, Package, ClipboardCheck, BarChart3, LogOut, Settings, ArrowLeft, ScanLine, Repeat2 } from 'lucide-react';
+import { LogOut, Settings, ArrowLeft, Repeat2, MoreHorizontal, LifeBuoy, UserCircle } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { useCart } from '@/lib/CartContext';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/utils';
 import { availableQty } from '@/lib/stock';
-import { navForRole, homePathFor } from '@/lib/roles';
+import { navForRole, homePathFor, roleOf } from '@/lib/roles';
+
+// Omega Helpdesk: every app keeps a magenta Support link one tap away.
+const SUPPORT_URL = 'https://omega-helpdesk-edce1792.base44.app/Support';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -22,6 +27,7 @@ export default function AppLayout() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [quickReordering, setQuickReordering] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   // Recent orders shown inside the account dialog (lazy: only fetches when opened).
   const recentOrdersQuery = useQuery({
     queryKey: ['recent-orders', user?.id],
@@ -104,14 +110,15 @@ export default function AppLayout() {
     }
   };
 
-  const navItems = navForRole(user?.role);
+  const { main: navItems, more: moreGroups } = navForRole(isAuthenticated && user ? roleOf(user) : null);
+  const moreItems = moreGroups.flatMap((g) => g.items);
 
-  const isActive = (item) =>
-    item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to);
+  const belongsTo = (path, root) => path === root || path.startsWith(root + '/');
+  const isActive = (item) => belongsTo(location.pathname, item.to);
+  const moreActive = !navItems.some(isActive) && moreItems.some(isActive);
 
   const showBack = location.pathname !== '/' && !navItems.some((item) => item.to === location.pathname);
 
-  const belongsTo = (path, root) => path === root || path.startsWith(root + '/');
   const tabRoots = navItems.map((item) => item.to);
   const activeRoot = tabRoots.find((root) => belongsTo(location.pathname, root)) || null;
   useEffect(() => {
@@ -161,38 +168,128 @@ export default function AppLayout() {
 
       <main className="flex-1 mx-auto w-full max-w-2xl px-4 py-4 pb-24 scroll-contain">
         <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="w-7 h-7 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>}>
-          <Outlet />
+          {/* Only the page content fades in; the header and bottom menu stay still. */}
+          <motion.div key={location.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.15, ease: 'easeOut' }}>
+            <Outlet />
+          </motion.div>
         </Suspense>
       </main>
 
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t bg-background/95 backdrop-blur pb-safe">
-        <div className="mx-auto max-w-2xl flex items-stretch justify-around h-16 px-safe-sm">
+        <div className="mx-auto max-w-2xl grid grid-flow-col auto-cols-fr h-16 px-safe-sm">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item);
+            const badge = item.cart ? count : 0;
             return (
               <button
                 key={item.to}
                 type="button"
                 onClick={() => handleTabClick(item.to)}
                 aria-current={active ? 'page' : undefined}
+                aria-label={badge > 0 ? `${item.label}, ${badge} item${badge === 1 ? '' : 's'}` : item.label}
                 className={cn(
-                  'relative flex flex-col items-center justify-center gap-0.5 flex-1 text-sm min-h-11',
-                  active ? 'text-primary' : 'text-muted-foreground'
+                  'relative flex flex-col items-center justify-center gap-1 min-h-11 min-w-0 transition-colors',
+                  active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
-                <Icon className="h-5 w-5" />
-                <span>{item.label}</span>
-                {item.badge > 0 && (
-                  <span className="absolute top-1 right-1/3 bg-primary text-primary-foreground text-sm rounded-full h-5 min-w-5 px-1.5 flex items-center justify-center">
-                    {item.badge}
-                  </span>
-                )}
+                {active && <span className="absolute top-0 inset-x-5 h-0.5 rounded-full bg-primary" aria-hidden="true" />}
+                <span className="relative">
+                  <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.8} />
+                  {badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 bg-primary text-primary-foreground text-[11px] font-semibold rounded-full h-[18px] min-w-[18px] px-1 flex items-center justify-center">
+                      {badge > 99 ? '99+' : badge}
+                    </span>
+                  )}
+                </span>
+                <span className={cn('text-xs leading-none truncate max-w-full', active && 'font-semibold')}>{item.label}</span>
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            className={cn(
+              'relative flex flex-col items-center justify-center gap-1 min-h-11 min-w-0 transition-colors',
+              moreActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {moreActive && <span className="absolute top-0 inset-x-5 h-0.5 rounded-full bg-primary" aria-hidden="true" />}
+            <MoreHorizontal className="h-6 w-6" strokeWidth={moreActive ? 2.4 : 1.8} />
+            <span className={cn('text-xs leading-none', moreActive && 'font-semibold')}>More</span>
+          </button>
         </div>
       </nav>
+
+      <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+        <SheetContent side="bottom" className="rounded-t-2xl max-h-[85vh] overflow-y-auto pb-safe px-4">
+          <SheetHeader className="text-left">
+            <SheetTitle>More</SheetTitle>
+            <SheetDescription>Everything else in the app, in one place.</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4 space-y-5">
+            {moreGroups.map((group) => (
+              <section key={group.title}>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{group.title}</h3>
+                <div className="grid grid-cols-1 gap-1">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => setMoreOpen(false)}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn('flex items-center gap-3 rounded-xl px-3 min-h-12 py-2 hover:bg-accent', active && 'bg-accent')}
+                      >
+                        <span className="h-10 w-10 shrink-0 rounded-lg bg-muted flex items-center justify-center">
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block font-medium">{item.label}</span>
+                          {item.hint && <span className="block text-sm text-muted-foreground truncate">{item.hint}</span>}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+
+            <section className="border-t pt-4 space-y-1">
+              <a
+                href={SUPPORT_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-3 rounded-xl px-3 min-h-12 py-2 hover:bg-accent"
+              >
+                <span className="h-10 w-10 shrink-0 rounded-lg flex items-center justify-center text-white" style={{ backgroundColor: '#ea00ea' }}>
+                  <LifeBuoy className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block font-medium" style={{ color: '#ea00ea' }}>Support</span>
+                  <span className="block text-sm text-muted-foreground">Report a problem with the app</span>
+                </span>
+              </a>
+              {isAuthenticated && (
+                <>
+                  <button type="button" onClick={() => { setMoreOpen(false); setSettingsOpen(true); }} className="w-full flex items-center gap-3 rounded-xl px-3 min-h-12 py-2 hover:bg-accent text-left">
+                    <span className="h-10 w-10 shrink-0 rounded-lg bg-muted flex items-center justify-center"><UserCircle className="h-5 w-5" /></span>
+                    <span className="font-medium">Account</span>
+                  </button>
+                  <button type="button" onClick={() => { setMoreOpen(false); logout(); }} className="w-full flex items-center gap-3 rounded-xl px-3 min-h-12 py-2 hover:bg-accent text-left">
+                    <span className="h-10 w-10 shrink-0 rounded-lg bg-muted flex items-center justify-center"><LogOut className="h-5 w-5" /></span>
+                    <span className="font-medium">Sign out</span>
+                  </button>
+                </>
+              )}
+            </section>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="max-w-sm">
