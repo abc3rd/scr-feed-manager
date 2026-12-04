@@ -24,7 +24,10 @@ export default function Customers() {
       <p className="text-sm text-muted-foreground">{users.length} customers</p>
 
       {query.isLoading && <p className="text-muted-foreground">Loading…</p>}
-      {!query.isLoading && users.length === 0 && (
+      {query.isError && (
+        <p className="text-destructive">Couldn't load customers: {query.error?.message || 'unknown error'}</p>
+      )}
+      {!query.isLoading && !query.isError && users.length === 0 && (
         <p className="text-muted-foreground">No customers yet.</p>
       )}
 
