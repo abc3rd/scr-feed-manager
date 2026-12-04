@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { ROLES, LOCATION_LABELS } from '@/lib/roles';
+import { ROLES, LOCATION_LABELS, roleOf } from '@/lib/roles';
 
 const ROLE_LABELS = {
   customer: 'Customer',
@@ -31,7 +31,7 @@ export default function StaffManage() {
       return all;
     },
   });
-  const users = (query.data || []).filter((u) => u.role !== 'customer');
+  const users = (query.data || []).filter((u) => roleOf(u) !== 'customer');
 
   const update = async (uid, role, location) => {
     setSaving((s) => ({ ...s, [uid]: true }));
