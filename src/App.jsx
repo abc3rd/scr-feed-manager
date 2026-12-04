@@ -60,8 +60,15 @@ const PageLoader = () => (
   </div>
 );
 
+// Pages inside the app shell (header + bottom menu). Navigating between them
+// keeps the shell mounted, so the menu stays still and each tab remembers its
+// last screen; AppLayout fades in only the page content.
+const STANDALONE = ['/login', '/register', '/forgot-password', '/reset-password', '/mfa', '/oauth', '/about', '/contact', '/barn/', '/q/', '/r/', '/s/'];
+const isStandalone = (path) => path === '/' || STANDALONE.some((p) => path === p || path.startsWith(p.endsWith('/') ? p : p + '/'));
+
 const AnimatedRoutes = () => {
   const location = useLocation();
+  const transitionKey = isStandalone(location.pathname) ? location.pathname : 'app-shell';
   const navType = useNavigationType();
   const reduce = useReducedMotion();
   const direction = navType === 'POP' ? -1 : 1;
@@ -74,7 +81,7 @@ const AnimatedRoutes = () => {
   return (
     <AnimatePresence mode="wait" custom={direction}>
       <motion.div
-        key={location.pathname}
+        key={transitionKey}
         custom={direction}
         variants={variants}
         initial="enter"
