@@ -26,7 +26,7 @@ export default function StaffManage() {
   const query = useQuery({
     queryKey: ['admin-users'],
     queryFn: async () => {
-      const all = await base44.entities.User.list({ sort: '-created_date', limit: 200 });
+      const all = await base44.entities.User.list('-created_date', 200);
       return all;
     },
   });

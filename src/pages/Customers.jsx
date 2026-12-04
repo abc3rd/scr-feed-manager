@@ -9,7 +9,7 @@ export default function Customers() {
   const query = useQuery({
     queryKey: ['admin-customers'],
     queryFn: async () => {
-      const all = await base44.entities.User.list({ sort: '-created_date', limit: 200 });
+      const all = await base44.entities.User.list('-created_date', 200);
       return all;
     },
   });
