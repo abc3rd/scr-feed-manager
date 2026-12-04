@@ -2,6 +2,7 @@ import {
   ShoppingBag, Package, Star, Newspaper, MessageCircle,
   ClipboardCheck, ScanLine, Bell, List as ListIcon,
   Users, UserCog, CheckSquare, DollarSign, Archive, Boxes, CalendarDays, Radio,
+  ShoppingCart, Home, LogIn, Info, Phone, Tags, Truck, BarChart3,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -21,7 +22,14 @@ export const LOCATION_LABELS = {
   both: 'All locations',
 };
 
-export const isCustomer = (u) => !u || u.role === ROLES.CUSTOMER;
+// The platform gives new sign-ups the role 'user'. Anyone who is not staff,
+// admin or owner is a customer, so new members get the customer menu and pages.
+export const roleOf = (u) => {
+  if (!u) return null;
+  return [ROLES.STAFF, ROLES.ADMIN, ROLES.OWNER].includes(u.role) ? u.role : ROLES.CUSTOMER;
+};
+
+export const isCustomer = (u) => !u || roleOf(u) === ROLES.CUSTOMER;
 export const isStaffRole = (u) => !!u && [ROLES.STAFF, ROLES.ADMIN, ROLES.OWNER].includes(u.role);
 export const isAdminRole = (u) => !!u && [ROLES.ADMIN, ROLES.OWNER].includes(u.role);
 export const isOwnerRole = (u) => !!u && u.role === ROLES.OWNER;
