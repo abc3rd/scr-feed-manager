@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { navForRole, roleOf } from '@/lib/roles';
+import { navForRole, roleOf } from '../src/lib/roles.js';
 
 const ROLES = [null, 'customer', 'staff', 'admin', 'owner'];
 const allPaths = (nav) => [...nav.main, ...nav.more.flatMap((g) => g.items)].map((i) => i.to);
