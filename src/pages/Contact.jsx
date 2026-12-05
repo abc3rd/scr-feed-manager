@@ -67,7 +67,7 @@ export default function Contact() {
           <div className="rounded-lg border bg-card p-4 space-y-2">
             <Phone className="h-5 w-5 text-primary" />
             <p className="text-sm font-medium">Phone</p>
-            <a href="tel:+12398720998" className="text-sm text-muted-foreground hover:text-foreground">(239) 872-0998</a>
+            <a href="tel:+12397851232" className="text-sm text-muted-foreground hover:text-foreground">(239) 785-1232</a>
           </div>
           <div className="rounded-lg border bg-card p-4 space-y-2">
             <MapPin className="h-5 w-5 text-primary" />
