@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { loginWithMfa } from "@/lib/authMfa";
+import { base44 } from "@/api/base44Client";
 import { signInWithProvider } from "@/lib/authMfaFlow";
 import MfaFlow from "@/components/MfaFlow";
 import { MfaScreen } from "@/components/MfaParts";
@@ -42,6 +43,8 @@ export default function Login() {
     }
   };
 
+  const [magicSent, setMagicSent] = useState(false);
+  const handleMagic = async () => { setError(""); if(!email){setError("Enter your email first, then tap Email me a sign-in link.");return;} setLoading(true); try{ await base44.auth.loginWithMagicLink(email, returnTo); setMagicSent(true);}catch(err){setError(err.message||"Could not send sign-in link");} finally{setLoading(false);} };
   const handleGoogle = () => {
     signInWithProvider("google", returnTo);
   };
@@ -79,6 +82,10 @@ export default function Login() {
         <GoogleIcon className="w-5 h-5 mr-2" />
         Continue with Google
       </Button>
+      <Button variant="outline" className="w-full h-12 text-sm font-medium mb-2" style={{borderColor:'#ea00ea',color:'#a800a8'}} onClick={handleMagic} disabled={loading}>
+        Email me a sign-in link instead
+      </Button>
+      {magicSent && <p className="mb-4 text-sm text-center">Sign-in link sent. Open it in this same browser.</p>}
 
       <div className="relative mb-6">
         <div className="absolute inset-0 flex items-center">
