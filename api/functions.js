@@ -1,6 +1,7 @@
 // Sovereign serverless layer. Public reads are whitelist-only; orders/users
 // are never exposed publicly. Authenticated actions verify the Supabase JWT.
 import { createClient } from '@supabase/supabase-js';
+import { pullCatalog, processQueue, enqueueCountPush, syncStatus, LOCATION_IDS } from './shopify-sync.js';
 const url = process.env.SUPABASE_URL || 'https://nrvxfjnpfiuutuuepjxj.supabase.co';
 const service = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY || '');
 const TABLES = { Product:'feedmanager_products', Announcement:'feedmanager_announcements', CalendarEvent:'feedmanager_calendar_events', Reward:'feedmanager_rewards' };
@@ -59,10 +60,43 @@ export default async function handler(req,res){
     const u=await user(req);if(!u)return res.status(401).json({error:'Sign in required'});
     if(name==='submit-count'){
       const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required to submit a count.'});
-      let updated=0;const lines=payload.lines||[];
-      if(!payload.is_test){for(const l of lines){if(l.counted_qty==null)continue;const{error}=await service.from('feedmanager_products').update({stock_quantity:String(l.counted_qty),track_stock:'true',updated_date:new Date().toISOString()}).eq('base44_id',String(l.product_id));if(!error)updated++}}
+      let updated=0,queued=0;const lines=payload.lines||[];
+      const loc=LOCATION_IDS[payload.location]?payload.location:null;
+      if(!payload.is_test){for(const l of lines){
+        if(l.counted_qty==null)continue;
+        const qty=Number(l.counted_qty);if(!Number.isInteger(qty)||qty<0)continue;
+        const{data:prod}=await service.from('feedmanager_products').select('*').eq('base44_id',String(l.product_id)).maybeSingle();
+        if(!prod)continue;
+        // Staff count owns quantity at this store; other store untouched.
+        const patch={track_stock:'true',updated_date:new Date().toISOString()};
+        if(loc){
+          const col=loc==='labelle'?'stock_labelle_quantity':'stock_fort_myers_quantity';
+          const other=loc==='labelle'?'stock_fort_myers_quantity':'stock_labelle_quantity';
+          patch[col]=String(qty);
+          patch.stock_quantity=String(qty+Number(prod[other]||0));
+          patch.shopify_sync_status=prod.shopify_variant_id?'push_pending':prod.shopify_sync_status;
+        }else{patch.stock_quantity=String(qty)}
+        const{error}=await service.from('feedmanager_products').update(patch).eq('base44_id',String(l.product_id));
+        if(error)continue;updated++;
+        if(loc&&prod.shopify_variant_id){
+          try{if(await enqueueCountPush(service,{product:prod,location:loc,quantity:qty,countedBy:u.email}))queued++}catch{}
+        }
+      }}
       await service.from('feedmanager_shelf_walks').insert({company:'scr',spot_code:payload.spot_code||'',location:payload.location||'',photo_url:payload.photo_url||'',counted_by:u.email,counted_at:new Date().toISOString(),is_test:String(!!payload.is_test),lines:JSON.stringify(lines),base44_id:crypto.randomUUID().replace(/-/g,'').slice(0,24),created_date:new Date().toISOString(),updated_date:new Date().toISOString()});
-      return res.json({ok:true,updated,matched:updated,waiting:0,session_code:payload.is_test?'TEST':'COUNT-'+Date.now().toString(36).toUpperCase(),test:!!payload.is_test});
+      // Best-effort immediate push; failures stay queued for retry.
+      let push=null;
+      if(queued&&!payload.is_test){try{push=await processQueue(service,u.email)}catch(e){push={ok:false,error:e.message}}}
+      return res.json({ok:true,updated,matched:updated,waiting:push?push.failed:0,shopify_queued:queued,shopify_push:push,session_code:payload.is_test?'TEST':'COUNT-'+Date.now().toString(36).toUpperCase(),test:!!payload.is_test});
+    }
+    if(name==='shopify-sync-status'){
+      const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required.'});
+      return res.json(await syncStatus(service));
+    }
+    if(name==='shopify-sync-now'||name==='shopify-sync-retry'){
+      const prof=await profileOf(u);if(!prof||!['admin','owner'].includes(prof.role))return res.status(403).json({error:'Owner or admin sign-in required to sync Shopify.'});
+      const push=await processQueue(service,u.email).catch(e=>({ok:false,error:e.message}));
+      const pull=name==='shopify-sync-now'?await pullCatalog(service,u.email):null;
+      return res.json({ok:true,push,pull,status:await syncStatus(service)});
     }
     if(name==='shelf-spot'){
       if(payload.action==='list'){let q=service.from('feedmanager_shelf_spots').select('*');if(payload.location)q=q.eq('location',payload.location);const{data,error}=await q.limit(200);if(error)throw error;return res.json({spots:(data||[]).map(r=>fromRow(r))})}

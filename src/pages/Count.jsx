@@ -164,7 +164,12 @@ export default function Count() {
             <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5" />
             <div className="text-sm">
               <p className="font-medium">Count {sent.session_code} sent for {STORE_NAMES[store]}{isTest ? ' (test)' : ''}.</p>
-              <p>{sent.updated ?? sent.matched ?? 0} stock counts saved. {sent.waiting > 0 ? `${sent.waiting} waiting for approval.` : 'Nothing needs approval.'}</p>
+              <p>{sent.updated ?? sent.matched ?? 0} stock counts saved for {STORE_NAMES[store]}.</p>
+              {sent.shopify_queued > 0 && (
+                <p>{sent.shopify_push?.done > 0
+                  ? `Shopify updated for ${STORE_NAMES[store]} (${sent.shopify_push.done} item(s)).`
+                  : 'Shopify update is queued and will retry automatically — your count is saved here and will not be overwritten.'}</p>
+              )}
             </div>
           </div>
         </Card>

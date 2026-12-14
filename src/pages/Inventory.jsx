@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Boxes, Search, MapPin, AlertTriangle, Plus, QrCode, Tags } from 'lucide-react';
+import { Boxes, Search, MapPin, AlertTriangle, Plus, QrCode, Tags, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import QrLabel from '@/components/QrLabel';
@@ -82,6 +82,26 @@ export default function Inventory() {
     return known;
   }, [filtered]);
 
+  const isAdmin = user && (user.role === 'admin' || user.role === 'owner');
+  const [syncing, setSyncing] = useState(false);
+  const syncQuery = useQuery({
+    queryKey: ['shopify-sync-status'],
+    queryFn: async () => (await base44.functions.invoke('shopify-sync-status', {})).data,
+  });
+  const syncNow = async () => {
+    setSyncing(true);
+    try {
+      const res = await base44.functions.invoke('shopify-sync-now', {});
+      const pull = res.data?.pull;
+      toast({ title: 'Shopify sync done', description: pull ? `${pull.variants} items, LaBelle ${pull.stock_totals?.labelle ?? '—'}, Fort Myers ${pull.stock_totals?.fort_myers ?? '—'}.` : 'Counts pushed.' });
+      queryClient.invalidateQueries({ queryKey: ['inventory-products'] });
+      queryClient.invalidateQueries({ queryKey: ['shopify-sync-status'] });
+    } catch (err) {
+      toast({ title: 'Shopify sync failed', description: err.message, variant: 'destructive' });
+    } finally { setSyncing(false); }
+  };
+  const sync = syncQuery.data;
+
   const lowStockCount = filtered.filter(
     (p) => p.track_stock && p.reorder_threshold > 0 && p.stock_quantity <= p.reorder_threshold
   ).length;
@@ -112,6 +132,33 @@ export default function Inventory() {
           <Button type="submit" disabled={saving} className="col-span-2 h-11 bg-fuchsia-600 hover:bg-fuchsia-700 text-white">{saving ? 'Saving…' : 'Save item'}</Button>
         </form>
       )}
+      <div className="rounded-lg border p-3 space-y-2">
+        <div className="flex items-center gap-2">
+          <RefreshCw className="h-4 w-4 text-fuchsia-600" />
+          <p className="font-medium flex-1">Shopify sync</p>
+          {isAdmin && (
+            <Button className="h-11 bg-fuchsia-600 hover:bg-fuchsia-700 text-white" onClick={syncNow} disabled={syncing}>
+              {syncing ? 'Syncing…' : 'Sync now'}
+            </Button>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {syncQuery.isLoading ? 'Checking sync…'
+            : sync?.configured
+              ? `Connected to scrfeed.com. ${sync.linked_products ?? 0} linked items. Last sync ${sync.last_pull_at ? new Date(sync.last_pull_at).toLocaleString() : 'not yet'}. ${sync.pending_pushes ? `${sync.pending_pushes} count push(es) waiting/retrying.` : 'No counts waiting.'}`
+              : 'Catalog fields sync from scrfeed.com. Stock pull and count push need the Shopify admin credential in server settings — counts you submit are saved here and queued, never lost.'}
+        </p>
+        {sync?.queue?.length > 0 && (
+          <ul className="text-sm space-y-1">
+            {sync.queue.slice(0, 5).map((q, i) => (
+              <li key={i} className="text-amber-700 dark:text-amber-400">
+                Waiting: {q.product_name} · {q.location === 'fort_myers' ? 'Fort Myers' : 'LaBelle'} · {q.quantity} ({q.status}{q.last_error ? ` — ${q.last_error}` : ''})
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-muted-foreground">Shopify owns names/prices. A staff count owns quantity at that store (LaBelle / Fort Myers) and pushes back to Shopify; a sync never overwrites a counted quantity still waiting to push.</p>
+      </div>
       {user?.location && (
         <p className="text-sm text-muted-foreground flex items-center gap-1">
           <MapPin className="h-3.5 w-3.5" />
@@ -201,7 +248,7 @@ export default function Inventory() {
                   <tr>
                     <th className="text-left font-medium px-3 py-2">Product</th>
                     <th className="text-left font-medium px-3 py-2">SKU</th>
-                    <th className="text-right font-medium px-3 py-2">In Stock</th>
+                    <th className="text-right font-medium px-3 py-2">LaBelle</th><th className="text-right font-medium px-3 py-2">Fort Myers</th><th className="text-right font-medium px-3 py-2">In Stock</th>
                     <th className="text-right font-medium px-3 py-2">Reserved</th>
                     <th className="text-right font-medium px-3 py-2">Available</th>
                   </tr>
@@ -223,8 +270,12 @@ export default function Inventory() {
                           <p className="text-xs text-muted-foreground capitalize">{p.unit_of_measure}</p>
                         </td>
                         <td className="px-3 py-2.5 text-muted-foreground">{p.sku || '—'}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{p.stock_labelle_quantity ?? '—'}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{p.stock_fort_myers_quantity ?? '—'}</td>
                         <td className={cn('px-3 py-2.5 text-right font-medium', low && 'text-red-600 dark:text-red-400')}>
                           {p.track_stock ? stock : 'count pending'}
+                          {p.shopify_sync_status === 'push_failed' && <span className="block text-[10px] font-bold text-amber-600">SYNC RETRYING</span>}
+                          {p.shopify_sync_status === 'push_pending' && <span className="block text-[10px] font-bold text-fuchsia-600">PUSHING</span>}
                         </td>
                         <td className="px-3 py-2.5 text-right text-muted-foreground">
                           {p.track_stock ? reserved : '—'}
