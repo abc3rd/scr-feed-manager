@@ -224,13 +224,13 @@ export default function Inventory() {
                         </td>
                         <td className="px-3 py-2.5 text-muted-foreground">{p.sku || '—'}</td>
                         <td className={cn('px-3 py-2.5 text-right font-medium', low && 'text-red-600 dark:text-red-400')}>
-                          {p.track_stock ? stock : '∞'}
+                          {p.track_stock ? stock : 'count pending'}
                         </td>
                         <td className="px-3 py-2.5 text-right text-muted-foreground">
                           {p.track_stock ? reserved : '—'}
                         </td>
                         <td className="px-3 py-2.5 text-right font-semibold">
-                          {p.track_stock ? available : '∞'}
+                          {p.track_stock ? available : 'available'}
                         </td>
                       </tr>
                     );

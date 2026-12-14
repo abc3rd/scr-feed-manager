@@ -60,7 +60,7 @@ export default async function handler(req,res){
     if(name==='submit-count'){
       const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required to submit a count.'});
       let updated=0;const lines=payload.lines||[];
-      if(!payload.is_test){for(const l of lines){if(l.counted_qty==null)continue;const{error}=await service.from('feedmanager_products').update({stock_quantity:String(l.counted_qty),updated_date:new Date().toISOString()}).eq('base44_id',String(l.product_id));if(!error)updated++}}
+      if(!payload.is_test){for(const l of lines){if(l.counted_qty==null)continue;const{error}=await service.from('feedmanager_products').update({stock_quantity:String(l.counted_qty),track_stock:'true',updated_date:new Date().toISOString()}).eq('base44_id',String(l.product_id));if(!error)updated++}}
       await service.from('feedmanager_shelf_walks').insert({company:'scr',spot_code:payload.spot_code||'',location:payload.location||'',photo_url:payload.photo_url||'',counted_by:u.email,counted_at:new Date().toISOString(),is_test:String(!!payload.is_test),lines:JSON.stringify(lines),base44_id:crypto.randomUUID().replace(/-/g,'').slice(0,24),created_date:new Date().toISOString(),updated_date:new Date().toISOString()});
       return res.json({ok:true,updated,matched:updated,waiting:0,session_code:payload.is_test?'TEST':'COUNT-'+Date.now().toString(36).toUpperCase(),test:!!payload.is_test});
     }

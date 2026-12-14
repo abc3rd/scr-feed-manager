@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useCart } from '@/lib/CartContext';
-import { availableQty } from '@/lib/stock';
+import { availableQty, tracksStock } from '@/lib/stock';
+import { storeProductUrl } from '@/lib/orderTag';
 import { useAuth } from '@/lib/AuthContext';
 import { isStaffRole } from '@/lib/roles';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ export default function ProductQr() {
           <h1 className="font-heading font-bold text-2xl mt-1">{product.name}</h1>
           <p className="text-muted-foreground capitalize">{product.unit_of_measure || 'each'}{product.sku ? ` · SKU ${product.sku}` : ''}</p>
           <p className="mt-2 text-lg font-semibold">{Number(product.price) > 0 ? `$${Number(product.price).toFixed(2)}` : 'Price at the counter'}</p>
-          <p className="text-sm text-muted-foreground">{avail > 0 ? `${avail} available` : 'Not in stock right now — ask Cowboy about the next load.'}</p>
+          <p className="text-sm text-muted-foreground">{!tracksStock(product) ? 'Available at the ranch — staff count pending.' : avail > 0 ? `${avail} available` : 'Not in stock right now — ask Cowboy about the next load.'}</p>
         </div>
         {added && <p className="text-sm font-medium text-green-700">Added to your cart.</p>}
         <div className="space-y-2">
@@ -77,9 +78,16 @@ export default function ProductQr() {
               {added && <Button variant="outline" className="w-full h-11" onClick={() => navigate('/cart')}>Go to cart</Button>}
             </>
           ) : (
-            <Button asChild className="w-full h-12">
-              <Link to={`/login?returnTo=${encodeURIComponent(`/q/${productId}`)}`}>Sign in to order</Link>
-            </Button>
+            <>
+              <Button asChild className="w-full h-12">
+                <Link to={`/login?returnTo=${encodeURIComponent(`/q/${productId}`)}`}>Sign in to order</Link>
+              </Button>
+              {storeProductUrl(product) && (
+                <Button asChild variant="outline" className="w-full h-11">
+                  <a href={storeProductUrl(product)}>View this item on scrfeed.com</a>
+                </Button>
+              )}
+            </>
           )}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" className="h-11" onClick={() => navigate('/shop')}>Browse shop</Button>
