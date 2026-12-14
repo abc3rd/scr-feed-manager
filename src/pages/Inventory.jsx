@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Boxes, Search, MapPin, AlertTriangle } from 'lucide-react';
+import { Boxes, Search, MapPin, AlertTriangle, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
 import { LOCATION_LABELS, matchesLocation, seesAllLocations } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 
@@ -16,11 +18,35 @@ export default function Inventory() {
   const [category, setCategory] = useState('all');
   const [locFilter, setLocFilter] = useState('all');
   const showLocFilter = seesAllLocations(user);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [showAdd, setShowAdd] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ name: '', sku: '', category: 'feed', location: 'labelle', price: '', stock_quantity: '0', unit_of_measure: 'each' });
+  const addItem = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+    setSaving(true);
+    try {
+      await base44.entities.Product.create({
+        name: form.name.trim(), sku: form.sku.trim(), category: form.category,
+        location: form.location, price: form.price === '' ? null : Number(form.price),
+        stock_quantity: Number(form.stock_quantity) || 0, reserved_quantity: 0,
+        unit_of_measure: form.unit_of_measure || 'each', is_active: true, track_stock: true,
+      });
+      toast({ title: 'Item added', description: `${form.name.trim()} is now in inventory.` });
+      setForm({ name: '', sku: '', category: 'feed', location: form.location, price: '', stock_quantity: '0', unit_of_measure: 'each' });
+      setShowAdd(false);
+      queryClient.invalidateQueries({ queryKey: ['inventory-products'] });
+    } catch (err) {
+      toast({ title: 'Could not add item', description: err.message, variant: 'destructive' });
+    } finally { setSaving(false); }
+  };
 
   const productsQuery = useQuery({
     queryKey: ['inventory-products'],
     queryFn: async () => {
-      const all = await base44.entities.Product.filter({ is_active: true }, '-name', 200);
+      const all = await base44.entities.Product.filter({ is_active: true }, '-name', 1000);
       return all.filter((p) => matchesLocation(p, user));
     },
   });
@@ -60,8 +86,28 @@ export default function Inventory() {
     <div className="space-y-4 pb-6">
       <div className="flex items-center gap-2">
         <Boxes className="h-5 w-5" />
-        <h1 className="font-heading font-bold text-xl">Inventory</h1>
+        <h1 className="font-heading font-bold text-xl flex-1">Inventory</h1>
+        <Button onClick={() => setShowAdd((v) => !v)} className="h-11 bg-fuchsia-600 hover:bg-fuchsia-700 text-white">
+          <Plus className="h-4 w-4" /> Add item
+        </Button>
       </div>
+      {showAdd && (
+        <form onSubmit={addItem} className="grid grid-cols-2 gap-2 rounded-lg border p-3">
+          <Input className="col-span-2" placeholder="Item name (required)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          <Input placeholder="SKU (optional)" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} />
+          <Input placeholder="Price (blank = needs price)" inputMode="decimal" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+          <Input placeholder="Counted quantity" inputMode="numeric" value={form.stock_quantity} onChange={(e) => setForm({ ...form, stock_quantity: e.target.value })} />
+          <Input placeholder="Unit (bag, bale, each…)" value={form.unit_of_measure} onChange={(e) => setForm({ ...form, unit_of_measure: e.target.value })} />
+          <select className="h-11 rounded-md border border-input bg-transparent px-3 text-sm capitalize" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select className="h-11 rounded-md border border-input bg-transparent px-3 text-sm" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })}>
+            <option value="labelle">LaBelle</option>
+            <option value="fort_myers">Fort Myers</option>
+          </select>
+          <Button type="submit" disabled={saving} className="col-span-2 h-11 bg-fuchsia-600 hover:bg-fuchsia-700 text-white">{saving ? 'Saving…' : 'Save item'}</Button>
+        </form>
+      )}
       {user?.location && (
         <p className="text-sm text-muted-foreground flex items-center gap-1">
           <MapPin className="h-3.5 w-3.5" />
@@ -119,7 +165,7 @@ export default function Inventory() {
       {!productsQuery.isLoading && filtered.length === 0 && (
         <div className="text-center py-16">
           <Boxes className="h-10 w-10 mx-auto text-muted-foreground" />
-          <p className="mt-3 text-muted-foreground">No products found.</p>
+          <p className="mt-3 text-muted-foreground">Inventory starts clean. Tap <span className="font-semibold text-fuchsia-600">Add item</span> as you count each product in.</p>
         </div>
       )}
 

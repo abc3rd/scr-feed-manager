@@ -43,7 +43,7 @@ export const base44={entities:Object.fromEntries(Object.keys(TABLES).map(n=>[n,e
   loginWithMagicLink:async(email,returnTo)=>{const{error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:new URL(returnTo||'/',window.location.origin).href}});if(error)throw error;return{sent:true}}},
  functions:{invoke:callFunction},
  integrations:{Core:{
-  UploadFile:async({file})=>{const path=`${Date.now()}-${file.name||'upload'}`;const{error}=await supabase.storage.from('feedmanager-uploads').upload(path,file);if(error)throw new Error(`Upload not available in preview: ${error.message}`);return{file_url:supabase.storage.from('feedmanager-uploads').getPublicUrl(path).data.publicUrl}},
-  SendEmail:async()=>{throw new Error('Email sending is not wired in the sovereign preview yet.')},
-  InvokeLLM:async()=>{throw new Error('AI invoke is not wired in the sovereign preview yet.')}}},
+  UploadFile:async({file})=>{const path=`${Date.now()}-${file.name||'upload'}`;const{error}=await supabase.storage.from('feedmanager-uploads').upload(path,file);if(error)throw new Error(`Upload failed: ${error.message}`);return{file_url:supabase.storage.from('feedmanager-uploads').getPublicUrl(path).data.publicUrl}},
+  SendEmail:async()=>{throw new Error('Email sending is not turned on yet.')},
+  InvokeLLM:async()=>{throw new Error('AI assist is not turned on yet.')}}},
  analytics:{track:()=>{}}};

@@ -139,7 +139,7 @@ export default function Shop() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-center text-muted-foreground py-12">{term ? `Nothing matches "${term}".` : 'No products in this category.'}</p>
+        <p className="text-center text-muted-foreground py-12">{term ? `Nothing matches "${term}".` : 'Fresh count in progress — products appear here as staff count them in. Check back soon, or ask us in store.'}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3">

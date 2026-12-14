@@ -68,7 +68,7 @@ export default async function handler(req,res){
     }
     if(name==='complete-pick-ticket'){const{error}=await service.from('feedmanager_pick_tickets').update({status:'complete',verified_by:u.email,verified_at:new Date().toISOString()}).eq('base44_id',String(payload.ticket_id||payload.id));if(error)throw error;return res.json({ok:true})}
     if(name==='cancel-order'){const{error}=await service.from('feedmanager_orders').update({status:'cancelled',cancelled_at:new Date().toISOString()}).eq('base44_id',String(payload.order_id));if(error)throw error;return res.json({ok:true})}
-    if(name==='create-checkout-session')return res.status(501).json({error:'Checkout is not wired in the sovereign preview yet. No charge was made.'});
-    return res.status(501).json({error:`${name} is not wired in the sovereign preview yet.`});
+    if(name==='create-checkout-session')return res.status(501).json({error:'Online checkout is not turned on yet. No charge was made — please order in store or call us.'});
+    return res.status(501).json({error:`${name} is not turned on yet.`});
   }catch(e){return res.status(500).json({error:e.message||'Server error'})}
 }
