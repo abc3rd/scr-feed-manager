@@ -7,7 +7,7 @@ export const AuthProvider = ({ children }) => {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [authChecked, setAuthChecked] = useState(false);
   const checkUserAuth = useCallback(async () => {
-    try { const u = await base44.auth.me(); setUser(u); setIsAuthenticated(true); }
+    try { const u = await Promise.race([base44.auth.me(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('auth timeout')),8000))]); setUser(u); setIsAuthenticated(true); }
     catch { setUser(null); setIsAuthenticated(false); }
     setIsLoadingAuth(false); setAuthChecked(true);
   }, []);

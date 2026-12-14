@@ -1,18 +1,9 @@
-// SCR Feed Manager service worker.
-// Network-first strategy: always tries the network, falls back to cached
-// responses when offline. Same-origin GET requests only; cross-origin API
-// and media calls always go straight to the network. This satisfies the
-// installable-PWA criteria (registered SW + fetch handler) without
-// stale-locking the app.
-const CACHE = 'scr-feed-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
-  );
-});
-
+// SCR Feed Manager service worker v2 (2026-12-14 repair).
+// Network-first, never cache navigations/index/sw or API, only cache
+// successful hashed assets. Old v1 caches are deleted on activate so a
+// phone that had the Base44-era shell cannot stick on stale chunks.
+const CACHE = 'scr-feed-v2';
+self.addEventListener('install', (event) => { event.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -20,20 +11,25 @@ self.addEventListener('activate', (event) => {
       .then(() => self.clients.claim())
   );
 });
-
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-
+  const isNav = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
+  const isApi = url.pathname.startsWith('/api/');
+  const isSw = url.pathname === '/sw.js';
+  if (isNav || isApi || isSw) {
+    event.respondWith(fetch(req, { cache: 'no-store' }).catch(() => caches.match('/index.html')));
+    return;
+  }
   event.respondWith(
-    fetch(req)
-      .then((res) => {
+    fetch(req).then((res) => {
+      if (res.ok && url.pathname.startsWith('/assets/')) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        return res;
-      })
-      .catch(() => caches.match(req).then((c) => c || caches.match('/index.html')))
+      }
+      return res;
+    }).catch(() => caches.match(req))
   );
 });

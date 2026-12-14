@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import AppLayout from './components/AppLayout';
+import CowboyWidget from './components/CowboyWidget';
 import { CartProvider } from './lib/CartContext';
 
 const Landing = lazy(() => import('./pages/Landing'));
@@ -134,16 +135,26 @@ const AnimatedRoutes = () => {
   );
 };
 
+class ChunkBoundary extends React.Component {
+  constructor(props){super(props);this.state={err:null};}
+  static getDerivedStateFromError(err){return{err};}
+  render(){
+    if(this.state.err) return (
+      <div role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <h1 className="text-xl font-bold">The app updated — tap to reload</h1>
+        <p className="text-muted-foreground">Your phone had an older copy. Reloading gets the current version.</p>
+        <button className="rounded-lg bg-fuchsia-600 px-5 py-3 text-white font-medium" onClick={async()=>{try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const regs=await navigator.serviceWorker?.getRegistrations();await Promise.all((regs||[]).map(r=>r.unregister()));}catch{} window.location.reload();}}>Reload app</button>
+      </div>);
+    return this.props.children;
+  }
+}
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, checkAppState } = useAuth();
 
-  if (isLoadingPublicSettings || isLoadingAuth) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
-      </div>
-    );
-  }
+  // Public routes render immediately; protected pages gate themselves via
+  // RoleRoute once auth resolves. Blocking everything on auth made phones
+  // sit on a spinner when the session check was slow.
+  if (isLoadingPublicSettings) return null;
 
   if (authError) {
     if (authError.type === 'user_not_registered') {
@@ -162,7 +173,7 @@ const AuthenticatedApp = () => {
     }
   }
 
-  return <AnimatedRoutes />;
+  return <ChunkBoundary><AnimatedRoutes /></ChunkBoundary>;
 };
 
 
@@ -174,6 +185,7 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <CartProvider>
         <Router>
+          <CowboyWidget />
           <ScrollToTop />
           <AuthenticatedApp />
         </Router>

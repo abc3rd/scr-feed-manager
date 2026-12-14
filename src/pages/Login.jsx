@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { loginWithMfa } from "@/lib/authMfa";
 import { base44 } from "@/api/base44Client";
@@ -12,6 +12,8 @@ import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { useAuth } from "@/lib/AuthContext";
+import { homePathFor } from "@/lib/roles";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -22,15 +24,25 @@ export default function Login() {
   // Post-login destination (e.g. the MCP OAuth consent page sends users here
   // with returnTo so the grant flow can resume). Same-origin paths only.
   const returnTo = safeReturnTo();
+  const { user, isAuthenticated, authChecked } = useAuth();
+  // Already signed in (incl. magic-link / Google landing here): go to the
+  // requested page, or this role's full home — never the public landing.
+  useEffect(() => {
+    if (authChecked && isAuthenticated && user) {
+      window.location.replace(returnTo !== "/" ? returnTo : homePathFor(user));
+    }
+  }, [authChecked, isAuthenticated, user, returnTo]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const result = await loginWithMfa(email, password);
+      const result = await loginWithMfa(email.trim().toLowerCase(), password);
       if (result?.access_token) {
-        window.location.href = returnTo;
+        let dest = returnTo;
+        if (dest === "/") { try { dest = homePathFor(await base44.auth.me()); } catch { dest = "/shop"; } }
+        window.location.href = dest;
       } else if (result?.mfa_session_token) {
         setMfaChallenge(result);
       } else {
@@ -60,8 +72,8 @@ export default function Login() {
   return (
     <AuthLayout
       icon={LogIn}
-      title="Welcome back"
-      subtitle="Log in to your account"
+      title="Staff / Admin / Customer sign-in"
+      subtitle="Owners, admins, staff and customers all sign in here. You land on your own home screen."
       footer={
         <>
           Don't have an account?{" "}
@@ -111,8 +123,7 @@ export default function Login() {
               id="email"
               type="email"
               autoComplete="email"
-              autoFocus
-              placeholder="you@example.com"
+                            placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="pl-10 h-12"

@@ -1,7 +1,7 @@
 import {
   ShoppingBag, Package, Star, Newspaper, MessageCircle,
   ClipboardCheck, ScanLine, Bell, List as ListIcon,
-  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes, CalendarDays, Radio,
+  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes, CalendarDays, Radio, Home, Tags,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -16,7 +16,7 @@ export const STAFF_LOCATIONS = ['homestead', 'labelle', 'fort_myers', 'both'];
 
 export const LOCATION_LABELS = {
   homestead: 'Homestead (0)',
-  labelle: 'Labelle (1)',
+  labelle: 'LaBelle (1)',
   fort_myers: 'Fort Myers (2)',
   both: 'All locations',
 };
@@ -48,7 +48,8 @@ export const ticketMatchesLocation = (ticket, u) => matchesLocation(ticket, u);
 export const homePathFor = (u) => {
   if (!u) return '/login';
   if (u.role === ROLES.OWNER) return '/owner';
-  if (u.role === ROLES.ADMIN || u.role === ROLES.STAFF) return '/fulfillment';
+  if (u.role === ROLES.ADMIN) return '/inventory';
+  if (u.role === ROLES.STAFF) return '/fulfillment';
   return '/shop';
 };
 
@@ -72,6 +73,8 @@ export const navForRole = (role) => {
         { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/today', label: 'Today', icon: ListIcon },
+        { to: '/spots', label: 'Labels', icon: Tags },
+        { to: '/shop', label: 'Shop', icon: ShoppingBag },
         { to: '/talk', label: 'Cowboy', icon: MessageCircle },
       ];
     case ROLES.ADMIN:
@@ -85,17 +88,32 @@ export const navForRole = (role) => {
         { to: '/customers', label: 'Customers', icon: Users },
         { to: '/stars', label: 'Stars', icon: Star },
         { to: '/staff-manage', label: 'Staff', icon: UserCog },
+        { to: '/spots', label: 'Labels', icon: Tags },
+        { to: '/shop', label: 'Shop', icon: ShoppingBag },
         { to: '/talk', label: 'Cowboy', icon: MessageCircle },
       ];
     case ROLES.OWNER:
       return [
-        { to: '/owner-list', label: 'List', icon: ListIcon },
+        { to: '/owner', label: 'Home', icon: Home },
+        { to: '/inventory', label: 'Stock', icon: Boxes },
+        { to: '/count', label: 'Count', icon: ScanLine },
+        { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
         { to: '/live', label: 'Live', icon: Radio },
+        { to: '/staff-manage', label: 'Staff', icon: UserCog },
+        { to: '/customers', label: 'Customers', icon: Users },
+        { to: '/shop', label: 'Shop', icon: ShoppingBag },
+        { to: '/spots', label: 'Labels', icon: Tags },
+        { to: '/talk', label: 'Cowboy', icon: MessageCircle },
+        { to: '/owner-list', label: 'List', icon: ListIcon },
         { to: '/approvals', label: 'Approvals', icon: CheckSquare },
         { to: '/loans', label: 'Loans', icon: DollarSign },
         { to: '/pad-archive', label: 'Pad', icon: Archive },
       ];
     default:
-      return [];
+      return [
+        { to: '/shop', label: 'Shop', icon: ShoppingBag },
+        { to: '/talk', label: 'Cowboy', icon: MessageCircle },
+        { to: '/login', label: 'Sign in', icon: Home },
+      ];
   }
 };

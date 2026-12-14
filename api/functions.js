@@ -8,6 +8,8 @@ const NUMERIC = /(price|total|subtotal|quantity|qty|points|amount|threshold|dura
 function coerce(k,v){if(v==null)return v;if(v==='true')return true;if(v==='false')return false;if(typeof v==='string'&&(v.startsWith('[')||v.startsWith('{'))){try{return JSON.parse(v)}catch{return v}}if(typeof v==='string'&&NUMERIC.test(k)&&v.trim()!==''&&!Number.isNaN(Number(v)))return Number(v);return v}
 function fromRow(row,strip=[]){if(!row)return row;const out={};for(const[k,v]of Object.entries(row)){if(strip.includes(k))continue;if(k==='base44_id')out.id=v;else out[k]=coerce(k,v)}return out}
 async function user(req){const t=(req.headers.authorization||'').replace('Bearer ','');if(!t)return null;const{data}=await service.auth.getUser(t);return data?.user||null}
+const normRole=(r)=>({owner:'owner',admin:'admin',administrator:'admin',manager:'admin',staff:'staff',employee:'staff',crew:'staff'}[String(r||'').trim().toLowerCase()]||'customer');
+async function profileOf(u){if(!u?.email)return null;const{data}=await service.from('feedmanager_users').select('*').ilike('email',u.email.toLowerCase()).maybeSingle();return data?{...fromRow(data),role:normRole(data.role)}:null}
 function applyQuery(q,query){for(const[k,v]of Object.entries(query||{})){const col=k==='id'?'base44_id':k;if(v&&typeof v==='object'&&!Array.isArray(v)){if('$in'in v)q=q.in(col,v.$in.map(String));else if('$regex'in v)q=q.ilike(col,`%${String(v.$regex).replace(/[%_\\]/g,' ')}%`);else if('$gt'in v)q=q.gt(col,String(v.$gt));else if('$gte'in v)q=q.gte(col,String(v.$gte));else if('$lt'in v)q=q.lt(col,String(v.$lt));else if('$lte'in v)q=q.lte(col,String(v.$lte));else if('$ne'in v)q=q.neq(col,String(v.$ne))}else if(v===null)q=q.is(col,null);else q=q.eq(col,String(v))}return q}
 function applySort(q,sort){if(!sort||typeof sort!=='string')return q;const d=sort.startsWith('-');const f=d?sort.slice(1):sort;return q.order(f==='id'?'base44_id':f,{ascending:!d,nullsFirst:false})}
 export default async function handler(req,res){
@@ -43,23 +45,40 @@ export default async function handler(req,res){
     }
     if(name==='barn-qr-status'||name==='barn-profile'){
       const code=payload.code||payload.token;if(!code)return res.status(400).json({error:'Missing code'});
-      const{data}=await service.from('feedmanager_users').select('full_name,role,location,loyalty_points,membership,loyalty_tier,barn_qr_id').eq('barn_qr_id',String(code)).maybeSingle();
+      const{data}=await service.from('feedmanager_users').select('email,full_name,role,location,loyalty_points,membership,loyalty_tier,barn_qr_id').eq('barn_qr_id',String(code)).maybeSingle();
       if(!data)return res.status(404).json({error:'Code not found'});
-      return res.json({profile:fromRow(data),status:'active'});
+      const u=await user(req);const mine=!!u&&!!data.email&&u.email.toLowerCase()===String(data.email).toLowerCase();
+      const prof=await profileOf(u);const staff=prof&&['staff','admin','owner'].includes(prof.role)?{name:prof.full_name||prof.email,email:prof.email}:null;
+      if(name==='barn-qr-status')return res.json({status:'active',code:String(code),mine,wrong_account:!!u&&!mine,sent_to:data.email,just_activated:false,staff});
+      const{data:prods}=await service.from('feedmanager_products').select('*').eq('is_active','true').order('name').limit(50);
+      const items=(prods||[]).map(r=>{const p=fromRow(r,['created_by_id','shopify_product_id','shopify_variant_id']);const avail=Math.max(0,Number(p.stock_quantity||0)-Number(p.reserved_quantity||0));return{product_id:p.id,name:p.name,price:Number(p.price||0),unit_of_measure:p.unit_of_measure||'each',available:avail,tracks_stock:p.track_stock!==false&&String(p.track_stock)!=='false',tags:[]}}).filter(i=>i.price>0);
+      return res.json({authenticated:mine,member:{full_name:data.full_name,membership:data.membership||'free',loyalty_points:Number(data.loyalty_points||0),loyalty_tier:data.loyalty_tier||null},items,promos:[]});
     }
     if(name==='shelf-video-check'&&payload.action==='status')return res.json({send_enabled:false});
     // Everything below requires sign-in.
     const u=await user(req);if(!u)return res.status(401).json({error:'Sign in required'});
     if(name==='submit-count'){
+      const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required to submit a count.'});
       let updated=0;const lines=payload.lines||[];
       if(!payload.is_test){for(const l of lines){if(l.counted_qty==null)continue;const{error}=await service.from('feedmanager_products').update({stock_quantity:String(l.counted_qty),updated_date:new Date().toISOString()}).eq('base44_id',String(l.product_id));if(!error)updated++}}
       await service.from('feedmanager_shelf_walks').insert({company:'scr',spot_code:payload.spot_code||'',location:payload.location||'',photo_url:payload.photo_url||'',counted_by:u.email,counted_at:new Date().toISOString(),is_test:String(!!payload.is_test),lines:JSON.stringify(lines),base44_id:crypto.randomUUID().replace(/-/g,'').slice(0,24),created_date:new Date().toISOString(),updated_date:new Date().toISOString()});
-      return res.json({ok:true,updated,test:!!payload.is_test});
+      return res.json({ok:true,updated,matched:updated,waiting:0,session_code:payload.is_test?'TEST':'COUNT-'+Date.now().toString(36).toUpperCase(),test:!!payload.is_test});
     }
     if(name==='shelf-spot'){
       if(payload.action==='list'){let q=service.from('feedmanager_shelf_spots').select('*');if(payload.location)q=q.eq('location',payload.location);const{data,error}=await q.limit(200);if(error)throw error;return res.json({spots:(data||[]).map(r=>fromRow(r))})}
       if(payload.action==='get'||payload.action==='label'){const{data}=await service.from('feedmanager_shelf_spots').select('*').eq('code',String(payload.code)).maybeSingle();if(!data)return res.status(404).json({error:'Label not on file'});return res.json({spot:fromRow(data)})}
-      if(payload.action==='save'){const s=payload.spot||{};const row={company:s.company||'scr',code:s.code,location:s.location||'',label:s.label||'',kind:s.kind||'',products:JSON.stringify(s.products||[]),items:JSON.stringify(s.items||[]),active:String(s.active!==false),base44_id:s.id||crypto.randomUUID().replace(/-/g,'').slice(0,24),created_date:s.created_date||new Date().toISOString(),updated_date:new Date().toISOString()};const{data,error}=await service.from('feedmanager_shelf_spots').upsert(row,{onConflict:'base44_id'}).select().single();if(error)throw error;return res.json({spot:fromRow(data)})}
+      if(payload.action==='save'){const prof=await profileOf(u);if(!prof||!['admin','owner'].includes(prof.role))return res.status(403).json({error:'Owner or admin sign-in required to edit shelf labels.'});const s=payload.spot||{};if(!s.code||!s.label)return res.status(400).json({error:'Label code and name are required.'});const row={company:s.company||'scr',code:s.code,location:s.location||'',label:s.label||'',kind:s.kind||'',products:JSON.stringify(s.products||[]),items:JSON.stringify(s.items||[]),active:String(s.active!==false),base44_id:s.id||crypto.randomUUID().replace(/-/g,'').slice(0,24),created_date:s.created_date||new Date().toISOString(),updated_date:new Date().toISOString()};const{data,error}=await service.from('feedmanager_shelf_spots').upsert(row,{onConflict:'base44_id'}).select().single();if(error)throw error;return res.json({spot:fromRow(data)})}
+    }
+    if(name==='manage-staff'){
+      const prof=await profileOf(u);if(!prof||!['admin','owner'].includes(prof.role))return res.status(403).json({error:'Owner or admin sign-in required.'});
+      const targetEmail=String(payload.email||payload.user_id||'').trim().toLowerCase();if(!targetEmail.includes('@'))return res.status(400).json({error:'Missing user email'});
+      if(targetEmail===u.email.toLowerCase())return res.status(400).json({error:'You cannot change your own role.'});
+      const patch={updated_date:new Date().toISOString()};
+      if(payload.role!==undefined){const r=normRole(payload.role);if(payload.role==='customer')patch.role='customer';else patch.role=r;}
+      if(payload.location!==undefined)patch.location=payload.location;
+      const{data,error}=await service.from('feedmanager_users').update(patch).ilike('email',targetEmail).select().maybeSingle();
+      if(error)throw error;if(!data)return res.status(404).json({error:'Profile not found — they must sign in once first.'});
+      return res.json({ok:true,user:fromRow(data)});
     }
     if(name==='order-board'){
       if(payload.action==='list'){const{data,error}=await service.from('feedmanager_orders').select('*').order('created_date',{ascending:false}).limit(200);if(error)throw error;return res.json({orders:(data||[]).map(r=>fromRow(r,['receipt_token','stripe_session_id']))})}
