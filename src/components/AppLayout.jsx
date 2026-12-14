@@ -136,7 +136,7 @@ export default function AppLayout() {
             </button>
           ) : (
             <Link to="/" className="flex items-center gap-2 font-heading font-bold text-lg">
-              <span className="text-primary">SCR</span> Feed
+              <span className="text-primary">SCR</span> Feed<span className="h-2 w-2 rounded-full bg-fuchsia-500" aria-hidden="true" />
             </Link>
           )}
           <div className="flex items-center gap-3">
@@ -166,7 +166,7 @@ export default function AppLayout() {
       </main>
 
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t bg-background/95 backdrop-blur pb-safe">
-        <div className="mx-auto max-w-2xl flex items-stretch justify-around h-16 px-safe-sm">
+        <div className="mx-auto max-w-2xl flex items-stretch h-16 px-safe-sm overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item);
@@ -177,12 +177,13 @@ export default function AppLayout() {
                 onClick={() => handleTabClick(item.to)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex flex-col items-center justify-center gap-0.5 flex-1 text-sm min-h-11',
-                  active ? 'text-primary' : 'text-muted-foreground'
+                  'relative flex flex-col items-center justify-center gap-0.5 flex-1 min-w-[64px] shrink-0 px-1 text-[11px] leading-tight min-h-11 snap-start',
+                  active ? 'text-fuchsia-600 dark:text-fuchsia-400 font-semibold' : 'text-muted-foreground'
                 )}
               >
                 <Icon className="h-5 w-5" />
-                <span>{item.label}</span>
+                <span className="whitespace-nowrap">{item.label}</span>
+                {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-fuchsia-500" aria-hidden="true" />}
                 {item.badge > 0 && (
                   <span className="absolute top-1 right-1/3 bg-primary text-primary-foreground text-sm rounded-full h-5 min-w-5 px-1.5 flex items-center justify-center">
                     {item.badge}
