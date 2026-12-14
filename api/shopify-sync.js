@@ -87,7 +87,7 @@ async function adminGraphql(query, variables, fetchImpl = fetch) {
     body: JSON.stringify({ query, variables }),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok || body.errors) {
+  if (!res.ok || body.errors?.length) {
     throw new Error(`Shopify Admin API error (${res.status}): ${JSON.stringify(body.errors || body).slice(0, 300)}`);
   }
   return body.data;
@@ -360,8 +360,8 @@ export async function enqueueCountPush(service, { product, location, quantity, c
   return row;
 }
 
-const SET_QTY_MUTATION = `mutation SetQty($input: InventorySetQuantitiesInput!) {
-  inventorySetQuantities(input: $input) {
+const SET_QTY_MUTATION = `mutation SetQty($input: InventorySetQuantitiesInput!, $key: String!) {
+  inventorySetQuantities(input: $input) @idempotent(key: $key) {
     inventoryAdjustmentGroup { id }
     userErrors { field message code }
   }
@@ -377,13 +377,29 @@ export async function pushOne(service, queueRow, actor = 'system', fetchImpl = f
   const inventoryItemId = `gid://shopify/InventoryItem/${queueRow.shopify_inventory_item_id}`;
   const locationId = `gid://shopify/Location/${queueRow.shopify_location_id || LOCATION_IDS[queueRow.location]}`;
   const quantity = Number(queueRow.quantity);
-  const attempt = async () => adminGraphql(SET_QTY_MUTATION, {
-    input: {
-      name: 'on_hand', reason: 'correction',
-      referenceDocumentUri: 'https://app.scrfeed.com/count',
-      quantities: [{ inventoryItemId, locationId, quantity }],
-    },
-  }, fetchImpl);
+  // Shopify requires changeFromQuantity (compare-and-set): read the current
+  // on_hand at this location first, then set to the staff-counted quantity.
+  const currentQty = async () => {
+    const data = await adminGraphql(
+      `query($id: ID!) { inventoryItem(id: $id) { inventoryLevels(first: 10) { nodes {
+        location { id } quantities(names: ["on_hand"]) { name quantity } } } } }`,
+      { id: inventoryItemId }, fetchImpl);
+    const lvl = (data?.inventoryItem?.inventoryLevels?.nodes || [])
+      .find((l) => l.location?.id === locationId);
+    return lvl ? Number(lvl.quantities?.[0]?.quantity || 0) : null;
+  };
+  let attemptsKey = 0;
+  const attempt = async () => { attemptsKey++;
+    const changeFromQuantity = await currentQty();
+    return adminGraphql(SET_QTY_MUTATION, {
+      key: `scr-count-${queueRow.base44_id}-${attemptsKey}`,
+      input: {
+        name: 'on_hand', reason: 'correction',
+        referenceDocumentUri: 'https://app.scrfeed.com/count',
+        quantities: [{ inventoryItemId, locationId, quantity, changeFromQuantity: changeFromQuantity ?? 0 }],
+      },
+    }, fetchImpl);
+  };
   let data = await attempt();
   let errors = data?.inventorySetQuantities?.userErrors || [];
   if (errors.length && /not stocked|not.*location|activate/i.test(JSON.stringify(errors))) {
