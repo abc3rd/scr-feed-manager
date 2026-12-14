@@ -4,7 +4,10 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Boxes, Search, MapPin, AlertTriangle, Plus } from 'lucide-react';
+import { Boxes, Search, MapPin, AlertTriangle, Plus, QrCode, Tags } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import QrLabel from '@/components/QrLabel';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { LOCATION_LABELS, matchesLocation, seesAllLocations } from '@/lib/roles';
@@ -21,6 +24,7 @@ export default function Inventory() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [showAdd, setShowAdd] = useState(false);
+  const [qrProduct, setQrProduct] = useState(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: '', sku: '', category: 'feed', location: 'labelle', price: '', stock_quantity: '0', unit_of_measure: 'each' });
   const addItem = async (e) => {
@@ -72,10 +76,10 @@ export default function Inventory() {
       const c = p.category || 'other';
       (byCat[c] ||= []).push(p);
     }
-    return CATEGORIES.filter((c) => byCat[c]?.length).map((c) => ({
-      category: c,
-      items: byCat[c],
-    }));
+    const known = CATEGORIES.filter((c) => byCat[c]?.length).map((c) => ({ category: c, items: byCat[c] }));
+    const other = Object.keys(byCat).filter((c) => !CATEGORIES.includes(c)).flatMap((c) => byCat[c]);
+    if (other.length) known.push({ category: 'other', items: other });
+    return known;
   }, [filtered]);
 
   const lowStockCount = filtered.filter(
@@ -162,11 +166,27 @@ export default function Inventory() {
       {productsQuery.isLoading && (
         <p className="text-muted-foreground">Loading products…</p>
       )}
-      {!productsQuery.isLoading && filtered.length === 0 && (
-        <div className="text-center py-16">
-          <Boxes className="h-10 w-10 mx-auto text-muted-foreground" />
-          <p className="mt-3 text-muted-foreground">Inventory starts clean. Tap <span className="font-semibold text-fuchsia-600">Add item</span> as you count each product in.</p>
+      {productsQuery.isError && (
+        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-center space-y-2">
+          <p className="font-medium">Inventory could not load — this is not an empty store.</p>
+          <p className="text-sm text-muted-foreground">{productsQuery.error?.message || 'Connection problem.'}</p>
+          <Button variant="outline" className="h-11" onClick={() => productsQuery.refetch()}>Try again</Button>
         </div>
+      )}
+      {!productsQuery.isLoading && !productsQuery.isError && products.length === 0 && (
+        <div className="rounded-lg border p-5 text-center space-y-3">
+          <Boxes className="h-10 w-10 mx-auto text-fuchsia-600" />
+          <p className="font-heading font-bold text-lg">Inventory starts clean — both stores</p>
+          <p className="text-muted-foreground">LaBelle (Mon–Fri 8–6, Sat 8–4) and Fort Myers (Mon–Fri 8–6, closed Sat) have no counted items yet. Add items as you count them in, print each item's QR label, or load the catalog once Brad picks the source — archived names/prices at zero counts, or the scrfeed.com catalog. The load path is ready; no old counts will be trusted.</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button className="h-11 bg-fuchsia-600 hover:bg-fuchsia-700 text-white" onClick={() => setShowAdd(true)}><Plus className="h-4 w-4" /> Add item</Button>
+            <Button asChild variant="outline" className="h-11"><Link to="/spots"><Tags className="h-4 w-4" /> Shelf labels / QR</Link></Button>
+            <Button asChild variant="outline" className="h-11"><Link to="/count">Count stock</Link></Button>
+          </div>
+        </div>
+      )}
+      {!productsQuery.isLoading && !productsQuery.isError && products.length > 0 && filtered.length === 0 && (
+        <p className="text-center py-10 text-muted-foreground">No items match that search/filter.</p>
       )}
 
       {grouped.map(({ category: cat, items }) => (
@@ -197,6 +217,7 @@ export default function Inventory() {
                         <td className="px-3 py-2.5">
                           <div className="flex items-center gap-2">
                             <p className="font-medium">{p.name}</p>
+                            <button type="button" aria-label={`QR label for ${p.name}`} className="h-9 w-9 shrink-0 flex items-center justify-center text-fuchsia-600" onClick={() => setQrProduct(p)}><QrCode className="h-5 w-5" /></button>
                             {low && <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-red-600 text-white">LOW</span>}
                           </div>
                           <p className="text-xs text-muted-foreground capitalize">{p.unit_of_measure}</p>
@@ -220,6 +241,12 @@ export default function Inventory() {
           </Card>
         </div>
       ))}
+      <Dialog open={!!qrProduct} onOpenChange={(o) => !o && setQrProduct(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Product QR label</DialogTitle></DialogHeader>
+          {qrProduct && <QrLabel url={`${window.location.origin}/q/${qrProduct.id}`} title={qrProduct.name} subtitle={`${qrProduct.location === 'fort_myers' ? 'Fort Myers' : 'LaBelle'}${qrProduct.sku ? ` · SKU ${qrProduct.sku}` : ''} · scan to order or count`} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

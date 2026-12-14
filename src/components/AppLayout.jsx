@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingBag, ShoppingCart, Package, ClipboardCheck, BarChart3, LogOut, Settings, ArrowLeft, ScanLine, Repeat2 } from 'lucide-react';
+import { ShoppingBag, ShoppingCart, Package, ClipboardCheck, BarChart3, LogOut, Settings, ArrowLeft, ScanLine, Repeat2, LayoutGrid } from 'lucide-react';
+import CowboyWidget from '@/components/CowboyWidget';
 import { useCart } from '@/lib/CartContext';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/utils';
@@ -19,6 +20,7 @@ export default function AppLayout() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [quickReordering, setQuickReordering] = useState(false);
@@ -104,7 +106,8 @@ export default function AppLayout() {
     }
   };
 
-  const navItems = navForRole(user?.role);
+  const allNavItems = navForRole(user?.role);
+  const navItems = allNavItems.length > 5 ? allNavItems.slice(0, 4) : allNavItems;
 
   const isActive = (item) =>
     item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to);
@@ -112,7 +115,7 @@ export default function AppLayout() {
   const showBack = location.pathname !== '/' && !navItems.some((item) => item.to === location.pathname);
 
   const belongsTo = (path, root) => path === root || path.startsWith(root + '/');
-  const tabRoots = navItems.map((item) => item.to);
+  const tabRoots = allNavItems.map((item) => item.to);
   const activeRoot = tabRoots.find((root) => belongsTo(location.pathname, root)) || null;
   useEffect(() => {
     if (activeRoot) lastByTab.current[activeRoot] = location.pathname;
@@ -141,7 +144,7 @@ export default function AppLayout() {
           )}
           <div className="flex items-center gap-3">
             {isAuthenticated && user && (
-              <span className="text-xs text-muted-foreground hidden sm:inline">{user.email}</span>
+              <span className="text-xs text-muted-foreground hidden sm:inline">{user.email} · {user.role}</span>
             )}
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
@@ -192,8 +195,28 @@ export default function AppLayout() {
               </button>
             );
           })}
+          {allNavItems.length > 5 && (
+            <button type="button" onClick={() => setMoreOpen(true)} aria-label="More sections"
+              className="relative flex flex-col items-center justify-center gap-0.5 flex-1 min-w-[64px] shrink-0 px-1 text-[11px] leading-tight min-h-11 text-fuchsia-600 dark:text-fuchsia-400 font-semibold">
+              <LayoutGrid className="h-5 w-5" /><span>More</span>
+            </button>
+          )}
         </div>
       </nav>
+      <CowboyWidget />
+      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>All sections{user?.role ? ` · ${user.role}` : ''}</DialogTitle>
+          <DialogDescription>Everything your role can open.</DialogDescription></DialogHeader>
+          <div className="grid grid-cols-3 gap-2 py-2">
+            {allNavItems.map((item) => { const Icon=item.icon; return (
+              <button key={item.to} type="button" onClick={() => { setMoreOpen(false); navigate(item.to); }}
+                className="flex flex-col items-center justify-center gap-1 rounded-lg border p-3 min-h-[72px] text-sm font-medium hover:bg-accent">
+                <Icon className="h-6 w-6" />{item.label}
+              </button>); })}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="max-w-sm">
