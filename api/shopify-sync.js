@@ -244,7 +244,11 @@ export async function pullCatalog(service, actor = 'system', fetchImpl = fetch) 
       name: rec.name, category: rec.category, product_type: rec.product_type,
       description: rec.description, price: String(rec.price), sku: rec.sku,
       unit_of_measure: rec.unit_of_measure, image_url: rec.image_url,
-      is_active: 'true', track_stock: 'true',
+      is_active: 'true',
+      // Shopify-linked stock is uncounted until staff count it: keep
+      // selling at zero (yard count at pick is the check), and never
+      // reset a counted item back to untracked on pull.
+      track_stock: cur ? String(cur.track_stock ?? 'false') : 'false',
       shopify_product_id: rec.shopify_product_id,
       shopify_variant_id: rec.shopify_variant_id,
       shopify_handle: rec.shopify_handle,

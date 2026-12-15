@@ -13,7 +13,9 @@ export const AuthProvider = ({ children }) => {
   }, []);
   useEffect(() => {
     checkUserAuth();
-    const { data } = supabase.auth.onAuthStateChange(() => checkUserAuth());
+    // Supabase deadlocks if its own methods are awaited inside the
+    // onAuthStateChange callback; defer the profile lookup a tick.
+    const { data } = supabase.auth.onAuthStateChange(() => { setTimeout(checkUserAuth, 0); });
     return () => data.subscription.unsubscribe();
   }, [checkUserAuth]);
   const logout = (shouldRedirect = true) => { setUser(null); setIsAuthenticated(false); base44.auth.logout(shouldRedirect ? window.location.href : null); };
