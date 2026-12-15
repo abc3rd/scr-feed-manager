@@ -125,7 +125,7 @@ export async function createCheckout(service, payload = {}, user = null) {
   if (orderErr) throw orderErr;
 
   const { error: ticketErr } = await service.from('feedmanager_pick_tickets').insert({
-    base44_id: newId(), company: 'scr',
+    base44_id: newId(),
     ticket_number: 'PT-' + orderId.slice(-8).toUpperCase(),
     order_id: orderId, user_id: userId, status: 'open',
     pick_items: JSON.stringify(verifiedItems.map((i) => ({
