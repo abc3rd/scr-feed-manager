@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingBag, ShoppingCart, Package, ClipboardCheck, BarChart3, LogOut, Settings, ArrowLeft, ScanLine, Repeat2, LayoutGrid } from 'lucide-react';
+import { LogOut, Settings, ArrowLeft, Repeat2, LayoutGrid } from 'lucide-react';
 import CowboyWidget from '@/components/CowboyWidget';
 import { useCart } from '@/lib/CartContext';
 import { useAuth } from '@/lib/AuthContext';

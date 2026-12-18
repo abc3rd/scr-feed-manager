@@ -12,10 +12,9 @@ export const ROLES = {
 };
 
 // Staff locations. homestead = Location 0, labelle = Location 1, fort_myers = Location 2.
-export const STAFF_LOCATIONS = ['homestead', 'labelle', 'fort_myers', 'both'];
+export const STAFF_LOCATIONS = ['labelle', 'fort_myers', 'both'];
 
 export const LOCATION_LABELS = {
-  homestead: 'Homestead (0)',
   labelle: 'LaBelle (1)',
   fort_myers: 'Fort Myers (2)',
   both: 'All locations',

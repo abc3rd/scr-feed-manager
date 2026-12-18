@@ -2,6 +2,7 @@
 // are never exposed publicly. Authenticated actions verify the Supabase JWT.
 import { createClient } from '@supabase/supabase-js';
 import { pullCatalog, processQueue, enqueueCountPush, syncStatus, LOCATION_IDS } from './shopify-sync.js';
+import { createCheckout } from './checkout.js';
 const url = process.env.SUPABASE_URL || 'https://nrvxfjnpfiuutuuepjxj.supabase.co';
 const service = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY || '');
 const TABLES = { Product:'feedmanager_products', Announcement:'feedmanager_announcements', CalendarEvent:'feedmanager_calendar_events', Reward:'feedmanager_rewards' };
@@ -33,7 +34,7 @@ export default async function handler(req,res){
     }
     if(name==='availability'){
       const items=payload.items||[];const out=[];
-      for(const it of items){const{data}=await service.from('feedmanager_products').select('*').eq('base44_id',String(it.product_id)).maybeSingle();const p=data?fromRow(data):null;out.push({product_id:it.product_id,quantity:it.quantity,available:!!p&&Number(p.stock_quantity||0)>=Number(it.quantity||1),stock_quantity:p?.stock_quantity??0,name:p?.name||null})}
+      for(const it of items){const{data}=await service.from('feedmanager_products').select('*').eq('base44_id',String(it.product_id)).maybeSingle();const p=data?fromRow(data):null;out.push({product_id:it.product_id,quantity:it.quantity,available:!!p&&(String(p.track_stock)!=='true'||Number(p.stock_quantity||0)-Number(p.reserved_quantity||0)>=Number(it.quantity||1)),stock_quantity:p?.stock_quantity??0,name:p?.name||null})}
       return res.json({location:payload.location,items:out,ok:out.every(i=>i.available)});
     }
     if(name==='order-receipt'){
@@ -49,11 +50,16 @@ export default async function handler(req,res){
       const{data}=await service.from('feedmanager_users').select('email,full_name,role,location,loyalty_points,membership,loyalty_tier,barn_qr_id').eq('barn_qr_id',String(code)).maybeSingle();
       if(!data)return res.status(404).json({error:'Code not found'});
       const u=await user(req);const mine=!!u&&!!data.email&&u.email.toLowerCase()===String(data.email).toLowerCase();
-      const prof=await profileOf(u);const staff=prof&&['staff','admin','owner'].includes(prof.role)?{name:prof.full_name||prof.email,email:prof.email}:null;
-      if(name==='barn-qr-status')return res.json({status:'active',code:String(code),mine,wrong_account:!!u&&!mine,sent_to:data.email,just_activated:false,staff});
+      const prof=await profileOf(u);const staff=prof&&['staff','admin','owner'].includes(prof.role)?{name:data.full_name||null,email:data.email}:null; const masked=String(data.email||'').replace(/^(.{1})[^@]*(@.*)$/,'$1***$2');
+      if(name==='barn-qr-status')return res.json({status:'active',code:String(code),mine,wrong_account:!!u&&!mine,sent_to:mine||staff?data.email:masked,just_activated:false,staff});
       const{data:prods}=await service.from('feedmanager_products').select('*').eq('is_active','true').order('name').limit(50);
       const items=(prods||[]).map(r=>{const p=fromRow(r,['created_by_id','shopify_product_id','shopify_variant_id']);const avail=Math.max(0,Number(p.stock_quantity||0)-Number(p.reserved_quantity||0));return{product_id:p.id,name:p.name,price:Number(p.price||0),unit_of_measure:p.unit_of_measure||'each',available:avail,tracks_stock:p.track_stock!==false&&String(p.track_stock)!=='false',tags:[]}}).filter(i=>i.price>0);
       return res.json({authenticated:mine,member:{full_name:data.full_name,membership:data.membership||'free',loyalty_points:Number(data.loyalty_points||0),loyalty_tier:data.loyalty_tier||null},items,promos:[]});
+    }
+    if(name==='create-checkout-session'){
+      const u=await user(req);
+      const out=await createCheckout(service,payload,u);
+      return res.status(out.status).json(out.body);
     }
     if(name==='shelf-video-check'&&payload.action==='status')return res.json({send_enabled:false});
     // Everything below requires sign-in.
@@ -61,12 +67,12 @@ export default async function handler(req,res){
     if(name==='submit-count'){
       const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required to submit a count.'});
       let updated=0,queued=0;const lines=payload.lines||[];
-      const loc=LOCATION_IDS[payload.location]?payload.location:null;
+      const loc=LOCATION_IDS[payload.location]?payload.location:null; if(!payload.is_test&&!loc)return res.status(400).json({error:'Choose LaBelle or Fort Myers before submitting a count.'}); let rejected=0;
       if(!payload.is_test){for(const l of lines){
-        if(l.counted_qty==null)continue;
-        const qty=Number(l.counted_qty);if(!Number.isInteger(qty)||qty<0)continue;
+        if(l.counted_qty==null){rejected++;continue;}
+        const qty=Number(l.counted_qty);if(!Number.isInteger(qty)||qty<0){rejected++;continue;}
         const{data:prod}=await service.from('feedmanager_products').select('*').eq('base44_id',String(l.product_id)).maybeSingle();
-        if(!prod)continue;
+        if(!prod){rejected++;continue;}
         // Staff count owns quantity at this store; other store untouched.
         const patch={track_stock:'true',updated_date:new Date().toISOString()};
         if(loc){
@@ -77,7 +83,7 @@ export default async function handler(req,res){
           patch.shopify_sync_status=prod.shopify_variant_id?'push_pending':prod.shopify_sync_status;
         }else{patch.stock_quantity=String(qty)}
         const{error}=await service.from('feedmanager_products').update(patch).eq('base44_id',String(l.product_id));
-        if(error)continue;updated++;
+        if(error){rejected++;continue;}updated++;
         if(loc&&prod.shopify_variant_id){
           try{if(await enqueueCountPush(service,{product:prod,location:loc,quantity:qty,countedBy:u.email}))queued++}catch{}
         }
@@ -86,7 +92,7 @@ export default async function handler(req,res){
       // Best-effort immediate push; failures stay queued for retry.
       let push=null;
       if(queued&&!payload.is_test){try{push=await processQueue(service,u.email)}catch(e){push={ok:false,error:e.message}}}
-      return res.json({ok:true,updated,matched:updated,waiting:push?push.failed:0,shopify_queued:queued,shopify_push:push,session_code:payload.is_test?'TEST':'COUNT-'+Date.now().toString(36).toUpperCase(),test:!!payload.is_test});
+      return res.json({ok:rejected===0,updated,rejected,matched:updated,waiting:push?push.failed:0,shopify_queued:queued,shopify_push:push,session_code:payload.is_test?'TEST':'COUNT-'+Date.now().toString(36).toUpperCase(),test:!!payload.is_test});
     }
     if(name==='shopify-sync-status'){
       const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required.'});
@@ -99,8 +105,8 @@ export default async function handler(req,res){
       return res.json({ok:true,push,pull,status:await syncStatus(service)});
     }
     if(name==='shelf-spot'){
-      if(payload.action==='list'){let q=service.from('feedmanager_shelf_spots').select('*');if(payload.location)q=q.eq('location',payload.location);const{data,error}=await q.limit(200);if(error)throw error;return res.json({spots:(data||[]).map(r=>fromRow(r))})}
-      if(payload.action==='get'||payload.action==='label'){const{data}=await service.from('feedmanager_shelf_spots').select('*').eq('code',String(payload.code)).maybeSingle();if(!data)return res.status(404).json({error:'Label not on file'});return res.json({spot:fromRow(data)})}
+      if(payload.action==='list'){const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required.'});let q=service.from('feedmanager_shelf_spots').select('*');if(payload.location)q=q.eq('location',payload.location);const{data,error}=await q.limit(200);if(error)throw error;return res.json({spots:(data||[]).map(r=>fromRow(r))})}
+      if(payload.action==='get'||payload.action==='label'){const{data}=await service.from('feedmanager_shelf_spots').select('*').ilike('code',String(payload.code).trim()).maybeSingle();if(!data)return res.status(404).json({error:'Label not on file'});return res.json({spot:fromRow(data)})}
       if(payload.action==='save'){const prof=await profileOf(u);if(!prof||!['admin','owner'].includes(prof.role))return res.status(403).json({error:'Owner or admin sign-in required to edit shelf labels.'});const s=payload.spot||{};if(!s.code||!s.label)return res.status(400).json({error:'Label code and name are required.'});const row={company:s.company||'scr',code:s.code,location:s.location||'',label:s.label||'',kind:s.kind||'',products:JSON.stringify(s.products||[]),items:JSON.stringify(s.items||[]),active:String(s.active!==false),base44_id:s.id||crypto.randomUUID().replace(/-/g,'').slice(0,24),created_date:s.created_date||new Date().toISOString(),updated_date:new Date().toISOString()};const{data,error}=await service.from('feedmanager_shelf_spots').upsert(row,{onConflict:'base44_id'}).select().single();if(error)throw error;return res.json({spot:fromRow(data)})}
     }
     if(name==='manage-staff'){
@@ -115,13 +121,15 @@ export default async function handler(req,res){
       return res.json({ok:true,user:fromRow(data)});
     }
     if(name==='order-board'){
-      if(payload.action==='list'){const{data,error}=await service.from('feedmanager_orders').select('*').order('created_date',{ascending:false}).limit(200);if(error)throw error;return res.json({orders:(data||[]).map(r=>fromRow(r,['receipt_token','stripe_session_id']))})}
+      const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required.'});
+      if(payload.action==='list'){const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required.'});const{data,error}=await service.from('feedmanager_orders').select('*').order('created_date',{ascending:false}).limit(200);if(error)throw error;return res.json({orders:(data||[]).map(r=>fromRow(r,['receipt_token','stripe_session_id']))})}
       if(payload.action==='get'){const{data}=await service.from('feedmanager_orders').select('*').eq('base44_id',String(payload.order_id)).maybeSingle();if(!data)return res.status(404).json({error:'Order not found'});const{data:ev}=await service.from('feedmanager_order_events').select('*').eq('order_id',String(payload.order_id)).order('created_date');return res.json({order:fromRow(data,['receipt_token','stripe_session_id']),events:(ev||[]).map(r=>fromRow(r))})}
       if(payload.action==='act'){await service.from('feedmanager_order_events').insert({company:'scr',order_id:String(payload.order_id),at:new Date().toISOString(),by:u.id,by_name:u.email,kind:payload.kind||'note',message:payload.message||payload.note||'',data:JSON.stringify(payload),base44_id:crypto.randomUUID().replace(/-/g,'').slice(0,24),created_date:new Date().toISOString(),updated_date:new Date().toISOString()});return res.json({ok:true})}
     }
-    if(name==='complete-pick-ticket'){const{error}=await service.from('feedmanager_pick_tickets').update({status:'complete',verified_by:u.email,verified_at:new Date().toISOString()}).eq('base44_id',String(payload.ticket_id||payload.id));if(error)throw error;return res.json({ok:true})}
-    if(name==='cancel-order'){const{error}=await service.from('feedmanager_orders').update({status:'cancelled',cancelled_at:new Date().toISOString()}).eq('base44_id',String(payload.order_id));if(error)throw error;return res.json({ok:true})}
-    if(name==='create-checkout-session')return res.status(501).json({error:'Online checkout is not turned on yet. No charge was made — please order in store or call us.'});
+    if(name==='complete-pick-ticket'){
+      const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required.'});const{error}=await service.from('feedmanager_pick_tickets').update({status:'complete',verified_by:u.email,verified_at:new Date().toISOString()}).eq('base44_id',String(payload.ticket_id||payload.id));if(error)throw error;return res.json({ok:true})}
+    if(name==='cancel-order'){
+      const prof=await profileOf(u);if(!prof||!['staff','admin','owner'].includes(prof.role))return res.status(403).json({error:'Staff sign-in required.'});const{error}=await service.from('feedmanager_orders').update({status:'cancelled',cancelled_at:new Date().toISOString()}).eq('base44_id',String(payload.order_id));if(error)throw error;return res.json({ok:true})}
     return res.status(501).json({error:`${name} is not turned on yet.`});
   }catch(e){return res.status(500).json({error:e.message||'Server error'})}
 }

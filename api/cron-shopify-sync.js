@@ -1,8 +1,6 @@
 // Scheduled Shopify sync: push queued staff counts, then pull catalog+stock.
 // Vercel Cron sends Authorization: Bearer $CRON_SECRET when CRON_SECRET is
-// set; SHOPIFY_SCHEDULER_TOKEN in x-sync-key is also accepted. With neither
-// env set the endpoint still runs (it only syncs Brad's own catalog/counts
-// and exposes counts, never credentials).
+// set; SHOPIFY_SCHEDULER_TOKEN in x-sync-key is also accepted. Fail closed: with neither env set, all requests are rejected.
 import { createClient } from '@supabase/supabase-js';
 import { pullCatalog, processQueue } from './shopify-sync.js';
 
@@ -16,8 +14,8 @@ export default async function handler(req, res) {
   const schedulerToken = (process.env.SHOPIFY_SCHEDULER_TOKEN || '').trim();
   const auth = req.headers.authorization || '';
   const key = req.headers['x-sync-key'] || '';
-  if ((cronSecret && auth !== `Bearer ${cronSecret}` && key !== schedulerToken) ||
-      (!cronSecret && schedulerToken && key !== schedulerToken)) {
+  const ok = (cronSecret && auth === `Bearer ${cronSecret}`) || (schedulerToken && key === schedulerToken);
+  if (!ok) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   try {
