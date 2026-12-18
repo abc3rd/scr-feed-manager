@@ -3,7 +3,7 @@
 // successful hashed assets. Old v1 caches are deleted on activate so a
 // phone that had the Base44-era shell cannot stick on stale chunks.
 const CACHE = 'scr-feed-v2';
-self.addEventListener('install', (event) => { event.waitUntil(self.skipWaiting()); });
+self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE).then((c) => c.add('/index.html')).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()

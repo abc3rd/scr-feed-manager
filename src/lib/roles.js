@@ -66,25 +66,25 @@ export const navForRole = (role) => {
       ];
     case ROLES.STAFF:
       return [
-        { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
-        { to: '/live', label: 'Live', icon: Radio },
         { to: '/inventory', label: 'Stock', icon: Boxes },
-        { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/count', label: 'Count', icon: ScanLine },
+        { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
+        { to: '/talk', label: 'Cowboy', icon: MessageCircle },
+        { to: '/live', label: 'Live', icon: Radio },
+        { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/today', label: 'Today', icon: ListIcon },
         { to: '/spots', label: 'Labels', icon: Tags },
         { to: '/shop', label: 'Shop', icon: ShoppingBag },
-        { to: '/talk', label: 'Cowboy', icon: MessageCircle },
       ];
     case ROLES.ADMIN:
       return [
-        { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
-        { to: '/live', label: 'Live', icon: Radio },
         { to: '/inventory', label: 'Stock', icon: Boxes },
-        { to: '/calendar', label: 'Events', icon: CalendarDays },
         { to: '/count', label: 'Count', icon: ScanLine },
-        { to: '/today', label: 'Today', icon: ListIcon },
+        { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
         { to: '/customers', label: 'Customers', icon: Users },
+        { to: '/live', label: 'Live', icon: Radio },
+        { to: '/calendar', label: 'Events', icon: CalendarDays },
+        { to: '/today', label: 'Today', icon: ListIcon },
         { to: '/stars', label: 'Stars', icon: Star },
         { to: '/staff-manage', label: 'Staff', icon: UserCog },
         { to: '/spots', label: 'Labels', icon: Tags },
@@ -93,13 +93,13 @@ export const navForRole = (role) => {
       ];
     case ROLES.OWNER:
       return [
-        { to: '/owner', label: 'Home', icon: Home },
         { to: '/inventory', label: 'Stock', icon: Boxes },
         { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
-        { to: '/live', label: 'Live', icon: Radio },
-        { to: '/staff-manage', label: 'Staff', icon: UserCog },
         { to: '/customers', label: 'Customers', icon: Users },
+        { to: '/staff-manage', label: 'Staff', icon: UserCog },
+        { to: '/owner', label: 'Home', icon: Home },
+        { to: '/live', label: 'Live', icon: Radio },
         { to: '/shop', label: 'Shop', icon: ShoppingBag },
         { to: '/spots', label: 'Labels', icon: Tags },
         { to: '/talk', label: 'Cowboy', icon: MessageCircle },
