@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingBag, ShoppingCart, Package, ClipboardCheck, BarChart3, LogOut, Settings, ArrowLeft, ScanLine, Repeat2, LayoutGrid } from 'lucide-react';
+import { LogOut, Settings, ArrowLeft, Repeat2, LayoutGrid, ShoppingCart } from 'lucide-react';
 import CowboyWidget from '@/components/CowboyWidget';
 import { useCart } from '@/lib/CartContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -143,6 +143,7 @@ export default function AppLayout() {
             </Link>
           )}
           <div className="flex items-center gap-3">
+            <Link to="/cart" aria-label="Cart" className="relative h-11 w-11 flex items-center justify-center text-muted-foreground hover:text-foreground"><ShoppingCart className="h-5 w-5" />{count > 0 && <span className="absolute top-0 right-0 bg-fuchsia-600 text-white text-[11px] rounded-full h-5 min-w-5 px-1 flex items-center justify-center">{count}</span>}</Link>
             {isAuthenticated && user && (
               <span className="text-xs text-muted-foreground hidden sm:inline">{user.email} · {user.role}</span>
             )}

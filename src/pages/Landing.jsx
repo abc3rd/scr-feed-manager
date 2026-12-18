@@ -57,7 +57,8 @@ const MEMBERSHIPS = [
 ];
 
 export default function Landing() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isLoadingAuth, logout } = useAuth();
+  if (isLoadingAuth) return <div className="min-h-screen flex items-center justify-center"><div className="w-7 h-7 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>;
   if (isAuthenticated && user) {
     return <Navigate to={homePathFor(user)} replace />;
   }
