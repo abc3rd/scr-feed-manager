@@ -5,10 +5,11 @@ import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { LOCATION_LABELS } from '@/lib/roles';
+import { ROLES, LOCATION_LABELS } from '@/lib/roles';
 
 const ROLE_LABELS = {
   customer: 'Customer',
@@ -30,13 +31,12 @@ export default function StaffManage() {
       return all;
     },
   });
-  const all = query.data || [];
-  const users = [...all.filter((u) => u.role !== 'customer'), ...all.filter((u) => u.role === 'customer')];
+  const users = (query.data || []).filter((u) => u.role !== 'customer');
 
   const update = async (uid, role, location) => {
     setSaving((s) => ({ ...s, [uid]: true }));
     try {
-      const payload = { user_id: uid, email: uid };
+      const payload = { user_id: uid };
       if (role !== undefined) payload.role = role;
       if (location !== undefined) payload.location = location;
       await base44.functions.invoke('manage-staff', payload);
@@ -60,13 +60,12 @@ export default function StaffManage() {
       </p>
 
       {query.isLoading && <p className="text-muted-foreground">Loading…</p>}
-      {query.isError && <p className="text-destructive">Staff list could not load. <button className="underline" onClick={() => query.refetch()}>Try again</button></p>}
       {!query.isLoading && users.length === 0 && (
-        <p className="text-muted-foreground">No profiles yet. People appear here after their first sign-in; then set their role.</p>
+        <p className="text-muted-foreground">No staff yet. Assign a customer a staff role to add them.</p>
       )}
 
       {users.map((u) => {
-        const isSelf = (u.email || '').toLowerCase() === (me?.email || '').toLowerCase();
+        const isSelf = u.id === me?.id;
         return (
           <Card key={u.id} className="p-4 space-y-3">
             <div>

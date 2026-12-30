@@ -10,7 +10,6 @@ import { useToast } from '@/components/ui/use-toast';
 import { Tags, Plus, Printer, Trash2, Search, Loader2 } from 'lucide-react';
 import StorePicker, { defaultStore, STORE_NAMES } from '@/components/StorePicker';
 import { isAdminRole } from '@/lib/roles';
-import QrLabel from '@/components/QrLabel';
 
 // Shelf labels: the office sets up each spot (aisle shelf, hay stack, stock
 // yard, receiving dock), which products belong there, and prints its QR label.
@@ -57,7 +56,7 @@ export default function ShelfSpots() {
   };
 
   const showLabel = async (code) => {
-    try { const d=(await base44.functions.invoke('shelf-spot', { action: 'label', code })).data; setLabel(d.spot || d); }
+    try { setLabel((await base44.functions.invoke('shelf-spot', { action: 'label', code })).data); }
     catch (err) { toast({ title: 'No label', description: err.response?.data?.error || err.message, variant: 'destructive' }); }
   };
 
@@ -121,8 +120,7 @@ export default function ShelfSpots() {
       )}
 
       {spotsQuery.isLoading && <div className="flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
-      {spotsQuery.isError && <p className="text-sm text-destructive text-center py-6">Shelf labels could not load. <button className="underline" onClick={() => spotsQuery.refetch()}>Try again</button></p>}
-      {spotsQuery.data?.length === 0 && <p className="text-sm text-muted-foreground text-center py-6">No shelf labels at {STORE_NAMES[store]} yet. {canEdit ? 'Tap New label, save it, then print its QR.' : 'An admin or owner creates labels.'}</p>}
+      {spotsQuery.data?.length === 0 && <p className="text-sm text-muted-foreground text-center py-6">No labels at {STORE_NAMES[store]} yet.</p>}
       <div className="space-y-2">
         {(spotsQuery.data || []).map((s) => (
           <Card key={s.id} className="p-3 flex items-center justify-between gap-2">
@@ -142,7 +140,12 @@ export default function ShelfSpots() {
         <DialogContent>
           <DialogHeader><DialogTitle>Label {label?.code}</DialogTitle></DialogHeader>
           {label && (
-            <QrLabel url={`${window.location.origin}/s/${encodeURIComponent(label.code)}`} title={label.label || label.code} subtitle={`${STORE_NAMES[label.location] || label.location} · ${label.code} · staff scan to count`} />
+            <div className="text-center space-y-2 print:block">
+              <img src={label.qr} alt={`QR label ${label.code}`} className="mx-auto w-64 h-64" />
+              <p className="font-heading font-bold text-lg">{label.label}</p>
+              <p className="text-sm">{STORE_NAMES[label.location]} · {label.code}</p>
+              <Button className="h-11 print:hidden" onClick={() => window.print()}><Printer className="h-4 w-4 mr-2" /> Print</Button>
+            </div>
           )}
         </DialogContent>
       </Dialog>

@@ -1,7 +1,7 @@
 import {
   ShoppingBag, Package, Star, Newspaper, MessageCircle,
   ClipboardCheck, ScanLine, Bell, List as ListIcon,
-  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes, CalendarDays, Radio, Home, Tags,
+  Users, UserCog, CheckSquare, DollarSign, Archive, Boxes, CalendarDays, Radio,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -12,10 +12,11 @@ export const ROLES = {
 };
 
 // Staff locations. homestead = Location 0, labelle = Location 1, fort_myers = Location 2.
-export const STAFF_LOCATIONS = ['labelle', 'fort_myers', 'both'];
+export const STAFF_LOCATIONS = ['homestead', 'labelle', 'fort_myers', 'both'];
 
 export const LOCATION_LABELS = {
-  labelle: 'LaBelle (1)',
+  homestead: 'Homestead (0)',
+  labelle: 'Labelle (1)',
   fort_myers: 'Fort Myers (2)',
   both: 'All locations',
 };
@@ -47,8 +48,7 @@ export const ticketMatchesLocation = (ticket, u) => matchesLocation(ticket, u);
 export const homePathFor = (u) => {
   if (!u) return '/login';
   if (u.role === ROLES.OWNER) return '/owner';
-  if (u.role === ROLES.ADMIN) return '/inventory';
-  if (u.role === ROLES.STAFF) return '/fulfillment';
+  if (u.role === ROLES.ADMIN || u.role === ROLES.STAFF) return '/fulfillment';
   return '/shop';
 };
 
@@ -66,53 +66,36 @@ export const navForRole = (role) => {
       ];
     case ROLES.STAFF:
       return [
-        { to: '/inventory', label: 'Stock', icon: Boxes },
-        { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
-        { to: '/talk', label: 'Cowboy', icon: MessageCircle },
         { to: '/live', label: 'Live', icon: Radio },
+        { to: '/inventory', label: 'Stock', icon: Boxes },
         { to: '/calendar', label: 'Events', icon: CalendarDays },
+        { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/today', label: 'Today', icon: ListIcon },
-        { to: '/spots', label: 'Labels', icon: Tags },
-        { to: '/shop', label: 'Shop', icon: ShoppingBag },
+        { to: '/talk', label: 'Cowboy', icon: MessageCircle },
       ];
     case ROLES.ADMIN:
       return [
-        { to: '/inventory', label: 'Stock', icon: Boxes },
-        { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
-        { to: '/customers', label: 'Customers', icon: Users },
         { to: '/live', label: 'Live', icon: Radio },
+        { to: '/inventory', label: 'Stock', icon: Boxes },
         { to: '/calendar', label: 'Events', icon: CalendarDays },
+        { to: '/count', label: 'Count', icon: ScanLine },
         { to: '/today', label: 'Today', icon: ListIcon },
+        { to: '/customers', label: 'Customers', icon: Users },
         { to: '/stars', label: 'Stars', icon: Star },
         { to: '/staff-manage', label: 'Staff', icon: UserCog },
-        { to: '/spots', label: 'Labels', icon: Tags },
-        { to: '/shop', label: 'Shop', icon: ShoppingBag },
         { to: '/talk', label: 'Cowboy', icon: MessageCircle },
       ];
     case ROLES.OWNER:
       return [
-        { to: '/inventory', label: 'Stock', icon: Boxes },
-        { to: '/count', label: 'Count', icon: ScanLine },
-        { to: '/fulfillment', label: 'Pick', icon: ClipboardCheck },
-        { to: '/customers', label: 'Customers', icon: Users },
-        { to: '/staff-manage', label: 'Staff', icon: UserCog },
-        { to: '/owner', label: 'Home', icon: Home },
-        { to: '/live', label: 'Live', icon: Radio },
-        { to: '/shop', label: 'Shop', icon: ShoppingBag },
-        { to: '/spots', label: 'Labels', icon: Tags },
-        { to: '/talk', label: 'Cowboy', icon: MessageCircle },
         { to: '/owner-list', label: 'List', icon: ListIcon },
+        { to: '/live', label: 'Live', icon: Radio },
         { to: '/approvals', label: 'Approvals', icon: CheckSquare },
         { to: '/loans', label: 'Loans', icon: DollarSign },
         { to: '/pad-archive', label: 'Pad', icon: Archive },
       ];
     default:
-      return [
-        { to: '/shop', label: 'Shop', icon: ShoppingBag },
-        { to: '/talk', label: 'Cowboy', icon: MessageCircle },
-        { to: '/login', label: 'Sign in', icon: Home },
-      ];
+      return [];
   }
 };

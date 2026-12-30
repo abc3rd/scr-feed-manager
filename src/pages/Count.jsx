@@ -68,13 +68,11 @@ export default function Count() {
   const [store, setStore] = useState(() => defaultStore(user));
 
   useEffect(() => { writeDraft(lines); }, [lines]);
-  useEffect(() => { const pid = params.get('product'); if (pid) findProduct(pid).then((p) => { if (p) pick(p); }); // eslint-disable-next-line
-  }, []);
   useEffect(() => { if (current) qtyRef.current?.focus(); }, [current]);
 
   const pick = (product) => {
     setResults([]); setTerm(''); setMessage(null); setSent(null);
-    if (!product) return;
+    if (!product?.shopify_variant_id) { setMessage('That item isn\'t linked to Shopify, so it can\'t be counted yet.'); return; }
     setCurrent(product);
     const prev = lines.find((l) => l.product_id === product.id);
     setQty(prev ? String(prev.counted_qty) : '');
@@ -82,8 +80,6 @@ export default function Count() {
 
   const onCode = async (raw) => {
     setScanning(false);
-    const spot = String(raw || '').match(/\/s\/([^/?#\s]+)/);
-    if (spot) { window.location.href = `/count?spot=${encodeURIComponent(decodeURIComponent(spot[1]))}`; return; }
     setBusy(true);
     try {
       const product = await findProduct(raw);
@@ -164,12 +160,7 @@ export default function Count() {
             <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5" />
             <div className="text-sm">
               <p className="font-medium">Count {sent.session_code} sent for {STORE_NAMES[store]}{isTest ? ' (test)' : ''}.</p>
-              <p>{sent.updated ?? sent.matched ?? 0} stock counts saved for {STORE_NAMES[store]}.</p>
-              {sent.shopify_queued > 0 && (
-                <p>{sent.shopify_push?.done > 0
-                  ? `Shopify updated for ${STORE_NAMES[store]} (${sent.shopify_push.done} item(s)).`
-                  : 'Shopify update is queued and will retry automatically — your count is saved here and will not be overwritten.'}</p>
-              )}
+              <p>{sent.matched} matched Shopify. {sent.waiting > 0 ? `${sent.waiting} differ and are waiting for approval.` : 'Nothing needs approval.'}</p>
             </div>
           </div>
         </Card>

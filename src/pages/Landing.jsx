@@ -57,8 +57,7 @@ const MEMBERSHIPS = [
 ];
 
 export default function Landing() {
-  const { user, isAuthenticated, isLoadingAuth, logout } = useAuth();
-  if (isLoadingAuth) return <div className="min-h-screen flex items-center justify-center"><div className="w-7 h-7 border-4 border-muted border-t-primary rounded-full animate-spin" /></div>;
+  const { user, isAuthenticated, logout } = useAuth();
   if (isAuthenticated && user) {
     return <Navigate to={homePathFor(user)} replace />;
   }
@@ -86,7 +85,7 @@ export default function Landing() {
             ) : (
               <>
                 <Button variant="ghost" size="sm" asChild>
-                  <Link to="/login">Staff / Admin sign-in</Link>
+                  <Link to="/login">Sign In</Link>
                 </Button>
                 <Button size="sm" asChild>
                   <Link to="/shop">Shop Now</Link>
@@ -232,7 +231,7 @@ export default function Landing() {
             {isAuthenticated ? (
               <button type="button" onClick={() => logout()} className="hover:text-foreground">Sign out</button>
             ) : (
-              <Link to="/login" className="hover:text-foreground">Staff / Admin sign-in</Link>
+              <Link to="/login" className="hover:text-foreground">Sign In</Link>
             )}
           </div>
         </div>
