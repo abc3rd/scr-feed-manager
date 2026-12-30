@@ -60,7 +60,7 @@ export default function AisleWalk({ store, initialCode }) {
     setScanning(false); setMessage(null); setSent(null);
     setBusy('Finding the label…');
     try {
-      const res = await base44.functions.invoke('shelf-spot', { action: 'get', code: raw });
+      const codeOnly = String(raw).match(/\/s\/([^/?#]+)/)?.[1] || String(raw).trim(); const res = await base44.functions.invoke('shelf-spot', { action: 'get', code: decodeURIComponent(codeOnly) });
       const s = res.data.spot;
       setSpot(s); setCode(s.code); setPhotoUrl(null); setNotes(null);
       setLines((s.products || []).map((p) => toLine({ product_id: p.product_id, name: p.name })));
@@ -70,7 +70,7 @@ export default function AisleWalk({ store, initialCode }) {
     } finally { setBusy(null); }
   };
 
-  useEffect(() => { if (initialCode) openSpot(initialCode); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [initialCode]);
+  useEffect(() => { if (initialCode) openSpot(initialCode);   }, [initialCode]);
 
   const onPhoto = async (e) => {
     const file = e.target.files?.[0];

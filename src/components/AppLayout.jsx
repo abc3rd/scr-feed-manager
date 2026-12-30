@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShoppingBag, ShoppingCart, Package, ClipboardCheck, BarChart3, LogOut, Settings, ArrowLeft, ScanLine, Repeat2 } from 'lucide-react';
+import { LogOut, Settings, ArrowLeft, Repeat2, LayoutGrid, ShoppingCart } from 'lucide-react';
+import CowboyWidget from '@/components/CowboyWidget';
 import { useCart } from '@/lib/CartContext';
 import { useAuth } from '@/lib/AuthContext';
 import { cn } from '@/lib/utils';
@@ -19,6 +20,7 @@ export default function AppLayout() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [quickReordering, setQuickReordering] = useState(false);
@@ -104,7 +106,8 @@ export default function AppLayout() {
     }
   };
 
-  const navItems = navForRole(user?.role);
+  const allNavItems = navForRole(user?.role);
+  const navItems = allNavItems.length > 5 ? allNavItems.slice(0, 4) : allNavItems;
 
   const isActive = (item) =>
     item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to);
@@ -112,7 +115,7 @@ export default function AppLayout() {
   const showBack = location.pathname !== '/' && !navItems.some((item) => item.to === location.pathname);
 
   const belongsTo = (path, root) => path === root || path.startsWith(root + '/');
-  const tabRoots = navItems.map((item) => item.to);
+  const tabRoots = allNavItems.map((item) => item.to);
   const activeRoot = tabRoots.find((root) => belongsTo(location.pathname, root)) || null;
   useEffect(() => {
     if (activeRoot) lastByTab.current[activeRoot] = location.pathname;
@@ -136,12 +139,13 @@ export default function AppLayout() {
             </button>
           ) : (
             <Link to="/" className="flex items-center gap-2 font-heading font-bold text-lg">
-              <span className="text-primary">SCR</span> Feed
+              <span className="text-primary">SCR</span> Feed<span className="h-2 w-2 rounded-full bg-fuchsia-500" aria-hidden="true" />
             </Link>
           )}
           <div className="flex items-center gap-3">
+            <Link to="/cart" aria-label="Cart" className="relative h-11 w-11 flex items-center justify-center text-muted-foreground hover:text-foreground"><ShoppingCart className="h-5 w-5" />{count > 0 && <span className="absolute top-0 right-0 bg-fuchsia-600 text-white text-[11px] rounded-full h-5 min-w-5 px-1 flex items-center justify-center">{count}</span>}</Link>
             {isAuthenticated && user && (
-              <span className="text-xs text-muted-foreground hidden sm:inline">{user.email}</span>
+              <span className="text-xs text-muted-foreground hidden sm:inline">{user.email} · {user.role}</span>
             )}
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
@@ -166,7 +170,7 @@ export default function AppLayout() {
       </main>
 
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t bg-background/95 backdrop-blur pb-safe">
-        <div className="mx-auto max-w-2xl flex items-stretch justify-around h-16 px-safe-sm">
+        <div className="mx-auto max-w-2xl flex items-stretch h-16 px-safe-sm overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item);
@@ -177,12 +181,13 @@ export default function AppLayout() {
                 onClick={() => handleTabClick(item.to)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex flex-col items-center justify-center gap-0.5 flex-1 text-sm min-h-11',
-                  active ? 'text-primary' : 'text-muted-foreground'
+                  'relative flex flex-col items-center justify-center gap-0.5 flex-1 min-w-[64px] shrink-0 px-1 text-[11px] leading-tight min-h-11 snap-start',
+                  active ? 'text-fuchsia-600 dark:text-fuchsia-400 font-semibold' : 'text-muted-foreground'
                 )}
               >
                 <Icon className="h-5 w-5" />
-                <span>{item.label}</span>
+                <span className="whitespace-nowrap">{item.label}</span>
+                {active && <span className="absolute top-0 h-0.5 w-8 rounded-full bg-fuchsia-500" aria-hidden="true" />}
                 {item.badge > 0 && (
                   <span className="absolute top-1 right-1/3 bg-primary text-primary-foreground text-sm rounded-full h-5 min-w-5 px-1.5 flex items-center justify-center">
                     {item.badge}
@@ -191,8 +196,28 @@ export default function AppLayout() {
               </button>
             );
           })}
+          {allNavItems.length > 5 && (
+            <button type="button" onClick={() => setMoreOpen(true)} aria-label="More sections"
+              className="relative flex flex-col items-center justify-center gap-0.5 flex-1 min-w-[64px] shrink-0 px-1 text-[11px] leading-tight min-h-11 text-fuchsia-600 dark:text-fuchsia-400 font-semibold">
+              <LayoutGrid className="h-5 w-5" /><span>More</span>
+            </button>
+          )}
         </div>
       </nav>
+      <CowboyWidget />
+      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>All sections{user?.role ? ` · ${user.role}` : ''}</DialogTitle>
+          <DialogDescription>Everything your role can open.</DialogDescription></DialogHeader>
+          <div className="grid grid-cols-3 gap-2 py-2">
+            {allNavItems.map((item) => { const Icon=item.icon; return (
+              <button key={item.to} type="button" onClick={() => { setMoreOpen(false); navigate(item.to); }}
+                className="flex flex-col items-center justify-center gap-1 rounded-lg border p-3 min-h-[72px] text-sm font-medium hover:bg-accent">
+                <Icon className="h-6 w-6" />{item.label}
+              </button>); })}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="max-w-sm">
