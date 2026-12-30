@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 
+const DELETE_PAGE = 'https://syncloudconnect.info/policies/omega-ui/delete-account/';
+
 export default function AppLayout() {
   const { count, addItem } = useCart();
   const { user, isAuthenticated, logout } = useAuth();
@@ -22,7 +24,6 @@ export default function AppLayout() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [quickReordering, setQuickReordering] = useState(false);
   // Recent orders shown inside the account dialog (lazy: only fetches when opened).
   const recentOrdersQuery = useQuery({
@@ -89,20 +90,6 @@ export default function AppLayout() {
       toast({ title: 'Reorder failed', description: err.message, variant: 'destructive' });
     } finally {
       setQuickReordering(false);
-    }
-  };
-
-  const handleDeleteAccount = async () => {
-    setDeleting(true);
-    try {
-      await base44.functions.invoke('delete-account', {});
-      setConfirmOpen(false);
-      setSettingsOpen(false);
-      toast({ title: 'Account deleted', description: 'Your account and data have been removed. Signing you out…' });
-      setTimeout(() => logout(true), 600);
-    } catch (err) {
-      toast({ title: 'Deletion failed', description: err.response?.data?.error || err.message, variant: 'destructive' });
-      setDeleting(false);
     }
   };
 
@@ -268,12 +255,12 @@ export default function AppLayout() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Delete account?</DialogTitle>
-            <DialogDescription>Are you absolutely sure you want to permanently delete your account? This action cannot be undone.</DialogDescription>
+            <DialogDescription>Ask us on our delete-account page, from the email address on your account. We delete your account and personal details within 30 days. Sales records are kept as long as tax law requires. This cannot be undone.</DialogDescription>
           </DialogHeader>
           <DialogFooter className="pt-2 gap-2">
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleDeleteAccount} disabled={deleting}>
-              {deleting ? 'Deleting…' : 'Yes, delete'}
+            <Button variant="destructive" asChild>
+              <a href={DELETE_PAGE} target="_blank" rel="noopener noreferrer">Open the page</a>
             </Button>
           </DialogFooter>
         </DialogContent>
